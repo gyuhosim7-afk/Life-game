@@ -194,7 +194,7 @@
     s: {
       text: (c) => `더 이상 빚을 감당할 수 없다. 총 부채 ${LU.fmtMoney(LU.Fin.debt(c.P))}. 독촉 전화가 끊이지 않는다.`,
       choices: [
-        { t: '개인 파산을 신청한다', run: (c) => { c.P.fin.loans = []; c.P.fin.props = c.P.fin.props.slice(0, 0); c.P.fin.missed = 0; c.P.fin.cash = 0; c.P.fin.bank = 0; c.P.fin.fund = 0; c.P.fin.holdings = {}; c.fx({ flag: 'bankrupt', s: { reputation: -10, trust: -5 }, stress: -20, happy: -10 }); c.P.counts.bankrupt = (c.P.counts.bankrupt || 0) + 1; LU.tl('개인 파산을 신청했다.', 'money'); return '모든 재산을 잃었지만 빚에서 해방되었다. 다시 시작이다.'; } },
+        { t: '개인 파산을 신청한다', run: (c) => { c.P.fin.loans = []; c.P.fin.props = c.P.fin.props.slice(0, 0); c.P.fin.missed = 0; c.P.fin.cash = 0; c.P.fin.bank = 0; c.P.fin.fund = 0; c.P.fin.holdings = {}; c.P.lifestyle = 'frugal'; c.fx({ flag: 'bankrupt', s: { reputation: -10, trust: -5 }, stress: -20, happy: -10 }); c.P.counts.bankrupt = (c.P.counts.bankrupt || 0) + 1; LU.tl('개인 파산을 신청했다.', 'money'); return '모든 재산을 잃었지만 빚에서 해방되었다. 다시 시작이다.'; } },
         { t: '채무 조정을 협상한다', check: { stats: ['negot', 'finance', 'persuade'], diff: 48 }, ok: { run: (c) => { c.P.fin.loans.forEach(l => { l.principal *= 0.6; l.rate *= 0.6; l.payment *= 0.5; }); c.P.fin.missed = 0; return '채무 조정에 성공했다. 숨통이 트였다.'; } }, fail: { fx: { stress: 15 }, r: '협상은 결렬되었다.' } },
         { t: '가족에게 도움을 청한다', req: (c) => c.P.rels.some(r => r.fam && r.alive && r.wealth > c.C.gdpc), reqText: '여유 있는 가족 필요', run: (c) => { const r = c.P.rels.filter(r => r.fam && r.alive).sort((a, b) => b.wealth - a.wealth)[0]; const m = Math.min(r.wealth * 0.4, LU.Fin.debt(c.P)); c.fx({ money: m }); r.wealth -= m; LU.Rel.mod(r, { dependence: 15, respect: -10 }); c.P.fin.missed = 0; return `${r.name}이(가) ${LU.fmtMoney(m)}를 도와주었다.`; } },
       ],

@@ -134,6 +134,10 @@
     let income = 0;
     const sal = Fin.salary(P); income += sal;
     if (P.retired && P.pension) income += P.pension;
+    // safety net: informal work / public assistance when there is no regular income
+    const ageNow = age;
+    if (!P.job && !P.retired && !P.edu.enrolled && ageNow < 65) { income += C.gdpc * 0.02; if (C.healthcare > 60 || C.regime === 'democracy') income += C.gdpc * 0.008; }
+    if (ageNow >= 65 && !P.pension && !P.job) income += C.gdpc * 0.012;
     // rental income
     for (const p of f.props) if (!p.home) income += Fin.propValue(p) * 0.004;
     const tax = (sal + (P.retired ? P.pension : 0)) * Fin.taxRate(P, (sal + (P.pension || 0)) * 12);
@@ -168,7 +172,7 @@
         else {
           f.missed++;
           P.hp.stress = clamp(P.hp.stress + 4, 0, 100);
-          if (f.missed === 3) LU.Events.startChain('debt_crisis', {}, 0);
+          if (f.missed >= 3 && (!P.flags.debtCrisisT || G.T - P.flags.debtCrisisT > 36)) { P.flags.debtCrisisT = G.T; LU.Events.startChain('debt_crisis', {}, 0); }
         }
         f.cash = Math.max(f.cash, 0);
       }
@@ -351,14 +355,15 @@
     const j = LU.JOB[P.job.id];
     if (!j) { P.job = null; return; }
     const js = P.job;
-    const target = LU.statAvg(P, j.stats) / 100 * 0.78 + (P.focus === 'work' ? 0.2 : 0.05) - js.level * 0.035 - (P.hp.stress > 80 ? 0.1 : 0) - (P.hp.body < 40 ? 0.1 : 0) + (P.s.dil - 50) / 400 + R.gauss(0, 0.05) - (P.edu.enrolled && !LU.EDU_PROGRAMS[P.edu.enrolled.type].school ? 0.08 : 0);
+    const workLike = P.focus === 'work' || (P.focus === 'research' && ['science', 'medical'].includes(j.cat)) || (P.focus === 'research' && ['professor', 'indieResearcher', 'policyResearcher', 'polResearcher', 'economist'].includes(j.id)) || (P.focus === 'create' && (j.artist || j.cat === 'arts')) || (P.focus === 'exercise' && (j.athlete || j.cat === 'sports')) || (P.focus === 'social' && ['politics', 'business'].includes(j.cat));
+    const target = LU.statAvg(P, j.stats) / 100 * 0.85 + (workLike ? 0.2 : 0.05) - js.level * 0.035 - (P.hp.stress > 80 ? 0.1 : 0) - (P.hp.body < 40 ? 0.1 : 0) + (P.s.dil - 50) / 400 + R.gauss(0, 0.05) - (P.edu.enrolled && !LU.EDU_PROGRAMS[P.edu.enrolled.type].school ? 0.08 : 0);
     js.perf = clamp(js.perf * 0.88 + target * 0.12, 0, 1.2);
     P.fame = clamp(P.fame + (j.fame || 0) * (1 + js.level * 0.6) * (0.5 + js.perf), 0, 150);
     if (j.special === 'elected' || j.special === 'appointed') return LU.Politics.officeTick(P, j);
     if (j.special === 'founder' || j.special === 'investor') return;
     const atLevel = G.T - js.levelStart;
     if (js.level < 5 && atLevel >= LU.LEVEL_MONTHS[js.level]) {
-      const p = 0.05 * clamp((js.perf - 0.38) * 3, 0, 2.2) * (1 + (P.s.luck - 50) / 200) * (js.level >= 4 ? 0.35 : 1);
+      const p = 0.08 * clamp((js.perf - 0.38) * 3, 0, 2.2) * (1 + (P.s.luck - 50) / 200) * (js.level >= 4 ? 0.35 : 1);
       if (R.chance(p)) LU.Events.startChain('promotion', { from: js.level }, 0);
     }
     if (js.perf < 0.3) js.warn++; else js.warn = Math.max(0, js.warn - 0.5);

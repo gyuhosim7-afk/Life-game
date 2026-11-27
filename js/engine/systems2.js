@@ -256,7 +256,7 @@
     const I = LU.INDUSTRIES[industry];
     const skill = LU.statAvg(P, I.stats);
     const co = LU.newCompany(industry, P.country, { name: name || undefined, player: true, cash: capital, employees: R.int(1, 4), tech: clamp((W.tech[I.tech] || 20) * (0.5 + skill / 120), 1, 120), share: 2e-7 * (capital / 1e4), reputation: 30 + P.s.reputation * 0.2, public: false, founder: 'player', T: G.T });
-    co.rd = 0; co.mkt = 0; co.rdBudget = 0; co.mktBudget = 0;
+    co.rd = 0; co.mkt = 0; co.rdBudget = 0; co.mktBudget = 0; co.founderSkill = skill;
     W.companies.push(co); P.companies.push(co.id);
     const tech = ['it', 'ai', 'semi', 'bio', 'space', 'robot', 'game', 'energy'].includes(industry);
     if (!P.job || !['entrepreneur', 'startupFounder', 'ceo'].includes(P.job.id)) LU.Career.startJob(P, tech ? 'startupFounder' : 'entrepreneur', { employer: co.name, noColleagues: true });
@@ -271,6 +271,8 @@
     const C = country(P);
     for (const co of Biz.list(P)) {
       if (!co.player || co.status !== 'active') continue;
+      co.founderSkill = LU.statAvg(P, LU.INDUSTRIES[co.industry].stats.concat(['mgmt', 'lead']));
+      co.efficiency = LU.clamp(co.efficiency + ((40 + LU.statAvg(P, ['mgmt', 'orgMgmt', 'decide']) * 0.6) - co.efficiency) * 0.02, 10, 100);
       // founder compensation & dividends
       if (co.cash > 0 && co.revenue > 0) {
         const pay = Math.min(co.revenue * 0.03, C.gdpc * 25 / 12, co.cash * 0.05) * (co.ownerPct / 100 * 0.5 + 0.5);
@@ -310,7 +312,8 @@
         const need = Math.max(5e4, co.revenue * 3);
         if (co.research < need) return { ok: false, msg: `연구 개발 축적이 부족합니다 (${LU.fmtMoney(co.research)} / ${LU.fmtMoney(need)}). 연구개발 예산을 늘리세요.` };
         P.ap -= 2; co.research -= need;
-        const q = clamp(co.tech * 0.5 + LU.statAvg(P, ['cre', 'design', 'marketing', 'original']) * 0.5 + R.gauss(0, 12), 1, 150);
+        const relW = co.tech / Math.max(8, LU.G.world.tech[LU.INDUSTRIES[co.industry].tech] || 10);
+        const q = clamp(relW * 55 + (LU.statAvg(P, ['cre', 'design', 'marketing', 'original'].concat(LU.INDUSTRIES[co.industry].stats)) - 40) * 0.6 + R.gauss(0, 12), 1, 150);
         const names = ['프로', '맥스', '원', '에어', '퀀텀', '넥스트', '제로', '플러스', '울트라', '라이트'];
         const pname = `${co.name.split(' ')[0]} ${R.pick(names)} ${co.products.length + 1}`;
         co.products.push({ name: pname, quality: Math.round(q), T: G.T });

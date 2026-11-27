@@ -20,7 +20,7 @@
     else add(F.stats, 1.5);
     if (P.job && !P.job.paused) {
       const j = LU.JOB[P.job.id];
-      if (j) add(j.trains, focus === 'work' ? 1.4 : 1.0);
+      if (j) add(j.trains, focus === 'work' || focus === 'research' || focus === 'create' ? 1.4 : 1.0);
     }
     const en = P.edu.enrolled;
     if (en) {
@@ -110,7 +110,8 @@
     G.happySum += P.happy; G.happyN += 1;
   };
 
-  Player.mortality = (P, age) => {
+  Player.annualRisk = (P, detail) => {
+    const age = Player.ageY(P);
     const G = LU.G, W = G.world, C = W.countries[P.country];
     const ageF = Player.ageF(P);
     let annual = 4.5e-5 * Math.exp(0.0916 * ageF);
@@ -128,6 +129,12 @@
     if (W.pandemic) annual += 0.0004 * W.pandemic.sev / 50 * (ageF > 65 ? 4 : 1);
     annual += 0.0003; // accidents
     if (P.flags.godmode) annual = 0;
+    return detail ? { annual, lethal, j } : clamp(annual, 0, 0.98);
+  };
+
+  Player.mortality = (P, age) => {
+    const { annual, lethal, j } = Player.annualRisk(P, true);
+    const ageF = Player.ageF(P);
     const monthly = 1 - Math.pow(1 - clamp(annual, 0, 0.98), 1 / 12);
     if (R.chance(monthly)) {
       let cause;

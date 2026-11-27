@@ -61,13 +61,15 @@
     // technology
     const wt = W.tech[I.tech] || 10;
     co.research += rdSpend;
-    co.tech = clamp(co.tech + 0.01 + Math.sqrt(rdSpend / 2e5) * 0.012 + (wt - co.tech) * 0.003, 0, 150);
-    // market share dynamics
-    const rivals = W.companies.filter(x => x.industry === co.industry && x.status === 'active');
-    const avgTech = LU.avg(rivals.map(x => x.tech)) || 1;
-    const rel = co.tech / avgTech;
-    let gr = 0.004 * (rel - 1) + 0.002 * (co.reputation - 50) / 50 + Math.min(0.01, mktSpend / (co.revenue + 2e5) * 0.04) + R.gauss(0, 0.004);
-    if (capacity < 0.85) gr = Math.min(gr, 0.001);
+    const pull = co.tech < wt ? (wt - co.tech) * 0.004 : co.tech > wt * 1.25 ? -(co.tech - wt * 1.25) * 0.02 : 0;
+    co.tech = clamp(co.tech + 0.005 + 0.35 * Math.log10(1 + rdSpend / 1e4) * (1 - co.tech / 170) + (co.player ? 0.25 * (co.founderSkill || 30) / 100 : 0) + pull, 0, 150);
+    // market share dynamics: quality relative to the world's state of the art, size, reputation, marketing
+    const relW = co.tech / Math.max(8, wt);
+    const small = co.share < 2e-3 ? 1 : co.share < 0.02 ? 0.5 : 0.15;
+    let gr = 0.03 * small * (relW - 0.5) + 0.004 * (co.reputation - 50) / 50 + Math.min(0.03, mktSpend / (co.revenue + 5e4) * 0.06) + W.eco.cycle * 0.003 + R.gauss(0, 0.004);
+    if (co.share > 0.12) gr -= (co.share - 0.12) * 0.06;
+    co.capacity = capacity;
+    if (capacity < 0.85) gr = Math.min(gr, 0.002);
     co.share = clamp(co.share * (1 + gr), 1e-9, 0.55);
     co.growth = prevRev > 0 ? clamp((co.revenue - prevRev) / prevRev, -0.3, 0.3) * 0.3 + (co.growth || 0) * 0.7 : 0;
     co.reputation = clamp(co.reputation + R.gauss(0, 0.4) + (co.profit > 0 ? 0.02 : -0.03), 0, 100);
@@ -78,6 +80,7 @@
       if (co.cash < -Math.max(1e6, co.valuation * 0.3)) { World.bankrupt(co); return; }
     } else {
       if (co.cash < 0) { co.debt += -co.cash; co.cash = 0; }
+      else if (co.debt > 0 && co.cash > Math.max(co.revenue, 1e4) * 3) { const pay = Math.min(co.debt, co.cash - Math.max(co.revenue, 1e4) * 2); co.debt -= pay; co.cash -= pay; }
     }
     World.valueCompany(co);
   };
@@ -157,7 +160,7 @@
     const sciAvg = LU.avg(Object.values(W.countries).filter(c => c.alive).map(c => c.science));
     LU.TECH_KEYS.forEach(k => {
       const t = LU.TECHS[k]; const lv = W.tech[k];
-      let d = (100 - lv) * Math.max(lv, 1.5) / 100 / t.sc * 4.2 * (0.6 + sciAvg / 120) * R.float(0.5, 1.5);
+      let d = (100 - lv) * Math.max(lv, 1.5) / 100 / t.sc * 0.85 * (0.6 + sciAvg / 120) * R.float(0.5, 1.5);
       if (W.pandemic && k === 'medical') d *= 1.6;
       if (W.aliens.contact) d *= 1.5;
       W.tech[k] = clamp(lv + d, 0, 100);

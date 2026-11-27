@@ -166,7 +166,6 @@
     const prog = LU.EDU_PROGRAMS[type];
     const C = abroad ? LU.G.world.countries[abroad] : country(P);
     const tuition = C.gdpc * (prog.tuition || 0) * (abroad ? 1.8 : 1);
-    if (P.independent && Fin.liquid(P) < tuition * 0.25) return no(`등록금 부담이 너무 큽니다. (연 ${LU.fmtMoney(tuition)}) 대출을 고려하세요.`);
     P.ap -= 2;
     const p = LU.Edu.examChance(P, type) * (abroad ? 0.85 : 1);
     if (!R.chance(p)) { P.mood -= 6; return { ok: true, msg: `${prog.name} 입학 시험에 불합격했다. (합격 확률 ${Math.round(p * 100)}%)` }; }

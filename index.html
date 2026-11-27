@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LIFE UNIVERSE – 무한 인생 시뮬레이션</title>
+  <meta name="description" content="출생부터 사망까지, 개인의 인생과 세계의 역사가 동시에 흘러가는 초고도 자유도 인생 시뮬레이션">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="stars"></div>
+
+  <!-- Title -->
+  <section id="title-screen">
+    <div class="title-box">
+      <h1 class="logo">LIFE UNIVERSE</h1>
+      <div class="subtitle">무한 인생 시뮬레이션</div>
+      <div class="title-menu">
+        <button class="btn primary lg" data-action="title-new">새 인생 시작</button>
+        <button class="btn lg" data-action="title-continue" id="btn-continue">이어하기</button>
+        <button class="btn" data-action="title-archive">이전 인생 기록</button>
+        <button class="btn" data-action="title-settings">설정</button>
+        <details class="newlife-opts card">
+          <summary>출생 조건 직접 지정 (선택 사항 — 비워두면 무작위)</summary>
+          <div class="col" style="margin-top:10px">
+            <label>이름<input id="opt-name" placeholder="무작위"></label>
+            <label>성별<select id="opt-gender"><option value="">무작위</option><option value="M">남성</option><option value="F">여성</option></select></label>
+            <label>출생 연도 (1940~2040)<input id="opt-year" type="number" min="1940" max="2040" placeholder="무작위"></label>
+            <label>출생 국가<select id="opt-country"><option value="">무작위</option></select></label>
+          </div>
+        </details>
+      </div>
+      <p class="tiny dim" style="margin-top:22px">자동 저장 · 브라우저에 저장됩니다</p>
+    </div>
+  </section>
+
+  <!-- Birth reveal / Death / Archive pages -->
+  <section id="page-screen" class="hidden"><div class="page" id="page-content"></div></section>
+
+  <!-- Game -->
+  <section id="game-screen" class="hidden">
+    <header class="topbar" id="topbar"></header>
+    <div class="layout">
+      <nav class="nav" id="nav"></nav>
+      <main class="main" id="main"></main>
+      <aside class="side" id="side"></aside>
+    </div>
+    <footer class="timebar" id="timebar">
+      <span class="date" id="tb-date"></span>
+      <button class="btn sm" data-adv="1">1개월</button>
+      <button class="btn sm" data-adv="6">6개월</button>
+      <button class="btn sm" data-adv="12">1년</button>
+      <button class="btn sm" data-adv="60">5년</button>
+      <button class="btn sm" data-adv="120">10년</button>
+      <span class="row" style="gap:4px"><input id="adv-custom" type="number" min="1" max="1200" value="24" style="width:70px" aria-label="사용자 지정 개월"><button class="btn sm" data-action="adv-custom">개월 진행</button></span>
+      <button class="btn sm" data-action="adv-auto" id="btn-auto">▶ 자동 진행</button>
+      <button class="btn sm danger hidden" data-action="adv-stop" id="btn-stop">■ 중단</button>
+      <span class="running" id="tb-running"></span>
+    </footer>
+  </section>
+
+  <div id="modal-root"></div>
+  <div id="toasts"></div>
+
+  <script src="js/manifest.js"></script>
+  <script src="js/core.js"></script>
+  <script src="js/data/stats.js"></script>
+  <script src="js/data/world_data.js"></script>
+  <script src="js/data/jobs.js"></script>
+  <script src="js/engine/state.js"></script>
+  <script src="js/engine/effects.js"></script>
+  <script src="js/engine/world.js"></script>
+  <script src="js/engine/player.js"></script>
+  <script src="js/engine/systems1.js"></script>
+  <script src="js/engine/systems2.js"></script>
+  <script src="js/engine/events.js"></script>
+  <script src="js/data/achievements.js"></script>
+  <script src="js/events/system.js"></script>
+  <script src="js/events/major1.js"></script>
+  <script src="js/events/major2.js"></script>
+  <script src="js/events/rare.js"></script>
+  <script src="js/events/life.js"></script>
+  <script src="js/events/career.js"></script>
+  <script src="js/engine/actions.js"></script>
+  <script src="js/engine/endgame.js"></script>
+  <script src="js/ui/ui.js"></script>
+  <script src="js/ui/tabs.js"></script>
+  <script src="js/ui/pages.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

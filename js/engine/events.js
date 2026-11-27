@@ -92,6 +92,12 @@
       }
       if (!ev.choices) { Events.applyAuto(ev, c, ch); i = -1; continue; }
       G.pending = { id: ev.id, cid: ch.cid, T: G.T };
+      // Very young children do not make decisions about world crises: resolve silently (still recorded)
+      if (c.age < 6 && LU.CHAINS[ch.id].major && !LU.CHAINS[ch.id].kidOK) {
+        const v = Events.view(); const pick = v && v.choices.find(x => x.ok);
+        Events.choose(pick ? pick.i : 0);
+        i = -1; continue;
+      }
       return true;
     }
     // 2. random events
