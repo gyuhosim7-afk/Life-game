@@ -81,6 +81,7 @@
     const F = LU.FOCUS[P.focus];
     if (!F || age < F.minAge || (F.maxAge && age > F.maxAge)) P.focus = age < 6 ? 'play' : age < 15 ? 'study' : 'rest';
     Player.growStats(P, G.T, 1);
+    if ((G.T - P.birthT) % 12 === 0) { P.hist = P.hist || []; P.hist.push({ a: age, h: Math.round(P.happy), b: Math.round(P.hp.body) }); }
     LU.Edu.tick(P, age);
     LU.Career.tick(P, age);
     LU.Fin.tick(P, age);
@@ -115,9 +116,10 @@
     const G = LU.G, W = G.world, C = W.countries[P.country];
     const ageF = Player.ageF(P);
     let annual = 4.5e-5 * Math.exp(0.0916 * ageF);
-    if (ageF < 5) annual += 0.0008 * (LU.yOf(G.T) < 1970 ? 2.5 : 1) * (1 - (C ? C.healthcare : 50) / 140);
+    const hc = C ? C.healthcare : 50;
+    const childExtra = ageF < 5 ? 0.012 * Math.pow(1 - hc / 100, 2) * (LU.yOf(G.T) < 1970 ? 2 : 1) : 0;
     let mult = P.hp.body < 15 ? 6 : P.hp.body < 30 ? 3 : P.hp.body < 50 ? 1.6 : P.hp.body < 70 ? 1.1 : 0.85;
-    mult *= Math.max(0.35, 1 - (W.tech.medical || 50) / 260 - (C ? C.healthcare : 50) / 450);
+    mult *= Math.max(0.35, 1 - (W.tech.medical || 50) / 260) * LU.clamp(1 + (65 - hc) / 45, 0.6, 2.2);
     mult *= 1 + Math.max(0, P.hp.stress - 70) / 100;
     mult *= 1 - LU.LIFESTYLES[P.lifestyle].health * 2;
     let lethal = 0;
@@ -129,6 +131,7 @@
     if (W.pandemic) annual += 0.0004 * W.pandemic.sev / 50 * (ageF > 65 ? 4 : 1);
     annual += 0.0003; // accidents
     if (ageF < 15) annual *= 0.35; // childhood is protected so lives do not end too early
+    annual += childExtra;
     if (P.flags.godmode) annual = 0;
     return detail ? { annual, lethal, j } : clamp(annual, 0, 0.98);
   };

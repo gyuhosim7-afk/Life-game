@@ -37,15 +37,16 @@
   LU.lerp = (a, b, t) => a + (b - a) * t;
   LU.sigmoid = (x) => 1 / (1 + Math.exp(-x));
 
+  // Internal money is real (2020) US dollars; it is shown to the player in Korean won.
+  LU.KRW = 1350;
   LU.fmtMoney = (n) => {
-    if (n === undefined || n === null || isNaN(n)) return '$0';
-    const neg = n < 0; const a = Math.abs(n); let s;
-    if (a >= 1e12) s = (a / 1e12).toFixed(2) + 'T';
-    else if (a >= 1e9) s = (a / 1e9).toFixed(2) + 'B';
-    else if (a >= 1e6) s = (a / 1e6).toFixed(2) + 'M';
-    else if (a >= 1e4) s = (a / 1e3).toFixed(1) + 'K';
-    else s = Math.round(a).toLocaleString('en-US');
-    return (neg ? '-$' : '$') + s;
+    if (n === undefined || n === null || isNaN(n)) return '0원';
+    const neg = n < 0; const v = Math.abs(n) * LU.KRW; let s;
+    if (v >= 1e12) s = (v / 1e12).toFixed(v >= 1e14 ? 0 : 1) + '조';
+    else if (v >= 1e8) s = (v / 1e8).toFixed(v >= 1e10 ? 0 : 1).replace(/\.0$/, '') + '억';
+    else if (v >= 1e4) s = Math.round(v / 1e4).toLocaleString('ko-KR') + '만';
+    else s = Math.round(v).toLocaleString('ko-KR');
+    return (neg ? '-' : '') + s + '원';
   };
   LU.fmtNum = (n, d = 0) => Number(n).toLocaleString('ko-KR', { maximumFractionDigits: d, minimumFractionDigits: 0 });
   LU.fmtOdds = (p) => {

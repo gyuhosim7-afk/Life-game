@@ -34,7 +34,7 @@
       edu: clamp(d.edu - Math.max(0, 2020 - year) * 0.25 + R.gauss(0, 3), 10, 100),
       science: clamp(d.sci - Math.max(0, 2020 - year) * 0.2 + R.gauss(0, 3), 10, 100),
       culture: d.culture, resources: d.resources, healthcare: clamp(d.health - Math.max(0, 2020 - year) * 0.3, 10, 100),
-      tax: d.tax, quake: d.quake, conscript: d.conscript, industries: d.industries.slice(), spaceYear: d.space,
+      tax: d.tax, quake: d.quake, conscript: d.conscript, industries: d.industries.slice(), spaceYear: d.space, urban: clamp(d.urban - Math.max(0, 2020 - year) * 0.004, 0.08, 0.95), regions: d.regions.slice(),
       unrest: 10, sanctions: 0, atWar: [], alive: true, founded: null, rel: {},
       gov: { leader: LU.genName(d.names, R.chance(0.8) ? 'M' : 'F'), party: null, approval: R.int(40, 60), legitimacy: R.int(45, 80), since: T, termYears: regime === 'democracy' ? 5 : 0, nextElection: regime === 'democracy' ? T + R.int(6, 60) : null, leaderNpc: null },
       parties: [], growthLast: 0, flags: {},
@@ -168,19 +168,20 @@
     G.worldStartYear = G.world.startYear;
     const W = G.world;
     const alive = Object.keys(W.countries).filter(k => W.countries[k].alive);
-    const country = opts.country && W.countries[opts.country] ? opts.country : R.weighted(alive, k => Math.pow(W.countries[k].pop, 0.4));
+    const country = opts.country && W.countries[opts.country] ? opts.country : R.weighted(alive, k => Math.pow(W.countries[k].pop, 0.7));
     const C = W.countries[country];
     const gender = opts.gender || (R.chance(0.5) ? 'M' : 'F');
 
     if (opts.heir) return LU.makeHeir(opts.heir, prev);
 
-    const wc = R.weighted(LU.WEALTH_CLASSES);
+    const rural = R.chance(1 - (C.urban ?? 0.7));
+    const wc = R.weighted(LU.WEALTH_CLASSES, w => w.w * (rural ? [2.2, 1.4, 0.7, 0.3, 0.15, 0.05][w.id] : 1) * (C.gdpc < 3000 ? [2, 1.3, 0.6, 0.3, 0.2, 0.1][w.id] : 1));
     const env = R.weighted(LU.FAMILY_ENV);
     const parentBoost = (wc.id - 2) * 1.5 + R.gauss(0, 3);
     const st = genStats({ parentBoost });
     const P = {
       id: 'player', name: opts.name || LU.genName(C.names, gender), gender, birthT, alive: true, deathT: null, cause: null,
-      country, city: R.pick(C.cities), birthCountry: country, birthCity: null, visited: [country],
+      country, city: rural ? `${R.pick(C.regions || ['남부'])} 지역 농촌` : R.pick(C.cities), rural, birthCountry: country, birthCity: null, visited: [country],
       s: st.s, pot: st.pot, cap: st.cap, gifts: st.gifts, tr: LU.genTraits(),
       hp: { body: clamp(R.gauss(85, 8), 40, 100), mental: 80, stress: 10, sleep: 80, diseases: [], care: 50 },
       happy: 60, mood: 0, fame: 0, impact: 0, karma: 0,
@@ -229,7 +230,9 @@
     if (C.names === 'korean') { dad.name = P.name[0] + dad.name.slice(1); }
     else { const fam = P.name.split(' ').slice(-1)[0]; dad.name = dad.name.split(' ')[0] + ' ' + fam; P.rels.forEach(r => { if (r.type === 'sibling') r.name = r.name.split(' ')[0] + ' ' + fam; }); }
 
-    LU.tl(`${C.name} ${P.city}에서 ${P.household.clsName} ${P.household.envName}의 ${gender === 'M' ? '아들' : '딸'}로 태어났다.`, 'birth');
+    const lt = LU.lifeTable(C, W, year);
+    G.birthStats = lt;
+    LU.tl(`${year}년 ${LU.mOf(birthT)}월, ${C.name} ${P.city}의 ${P.household.clsName} ${P.household.envName}에서 ${gender === 'M' ? '남자아이' : '여자아이'}로 태어났다.`, 'birth', `이 시뮬레이션에서 ${year}년 ${C.name}에 태어난 아이의 기대수명은 약 ${lt.e0.toFixed(1)}세, 5세 전 사망 확률은 ${(lt.u5 * 100).toFixed(1)}%로 계산된다.`);
     LU.hist(`${P.name}, ${C.name} ${P.city}에서 출생`, 'people', true, true);
     LU.World.addNews(`[${LU.eraOf(year)}] ${year}년, 세계는 ${Object.keys(W.countries).length}개 주요 국가가 경쟁하는 시대다.`, 'world');
     return G;
@@ -280,10 +283,27 @@
   };
 
   // --- logging helpers ---
-  LU.tl = (text, kind = 'life') => {
+  LU.tl = (text, kind = 'life', note) => {
     const G = LU.G; const P = G.P;
     const age = P ? Math.floor((G.T - P.birthT) / 12) : 0;
-    G.timeline.push({ T: G.T, age, text, kind });
+    const e = { T: G.T, age, text, kind }; if (note) e.note = note;
+    G.timeline.push(e);
+  };
+  // Period life table computed from the game's own mortality model (no diseases, average health)
+  LU.lifeTable = (C, W, year) => {
+    const hc = C ? C.healthcare : 50, med = Math.max(0.35, 1 - (W.tech.medical || 50) / 260) * clamp(1 + (65 - hc) / 45, 0.6, 2.2);
+    let surv = 1, e0 = 0, u5 = 0;
+    for (let a = 0; a < 125; a++) {
+      let q = 4.5e-5 * Math.exp(0.0916 * a) * med * (a >= 40 ? 1.55 : 1);
+      q += 0.0003;
+      if (a < 15) q *= 0.35;
+      if (a < 5) q += 0.012 * Math.pow(1 - hc / 100, 2) * (year < 1970 ? 2 : 1);
+      q = Math.min(1, q);
+      e0 += surv * (1 - q / 2);
+      surv *= 1 - q;
+      if (a === 4) u5 = 1 - surv;
+    }
+    return { e0, u5 };
   };
   LU.hist = (text, cat = 'world', player = false, quiet = false) => {
     const W = LU.G.world;

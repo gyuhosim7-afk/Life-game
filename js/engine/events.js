@@ -223,6 +223,25 @@
       if (ch2.oddsF) { try { odds = clamp(ch2.oddsF(c), 0, 1); } catch (e) { odds = null; } }
       return { i, text: evalText(ch2.t, c), hint: evalText(ch2.hint, c), ok, why, hidden, odds, trait: ch2.trait ? LU.statName(ch2.trait[0]) : null, special: !!ch2.trait || !!ch2.special };
     }).filter(x => !x.hidden);
+    // Personalise: keep only available choices, ranked by fit with abilities, personality and past choices; show at most 3.
+    const P = G.P;
+    const seed = String(G.pending.T) + ev.id;
+    const jitter = (i) => { let h = 0; for (const ch of seed + i) h = (h * 31 + ch.charCodeAt(0)) | 0; return (Math.abs(h) % 1000) / 1000; };
+    const scoreOf = (x) => {
+      const def = ev.choices[x.i] || {};
+      let sc = 1 + jitter(x.i) * 0.8;
+      if (x.odds !== null && x.odds !== undefined) sc += x.odds * 1.6 - (x.odds < 0.15 ? 1.2 : 0);
+      if (def.trait) sc += 2.5;
+      if (def.special) sc += 2;
+      const t = Object.assign({}, def.fx && def.fx.t, def.ok && def.ok.fx && def.ok.fx.t);
+      for (const k of Object.keys(t)) { const dir = Math.sign(typeof t[k] === 'number' ? t[k] : 1); sc += dir * ((P.tr[k] - 50) / 25 + ((P.tend && P.tend[k]) || 0) * 0.25); }
+      return sc;
+    };
+    const avail = choices.filter(x => x.ok);
+    if (avail.length > 3) {
+      const keep = new Set(avail.map(x => [x, scoreOf(x)]).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([x]) => x.i));
+      choices.splice(0, choices.length, ...avail.filter(x => keep.has(x.i)));
+    } else choices.splice(0, choices.length, ...avail);
     if (!choices.some(x => x.ok)) choices.push({ i: -1, text: '어쩔 수 없이 상황을 받아들인다', hint: '다른 선택지를 고를 수 있는 조건이 되지 않는다', ok: true, why: '', hidden: false, odds: null, trait: null, special: false });
     let p = ev.p || (ev.pf ? (() => { try { return ev.pf(c); } catch (e) { return null; } })() : null);
     const meta = ev.chain ? LU.CHAINS[ev.chain] : null;
@@ -251,6 +270,10 @@
     if (!pend.tc) { try { pend.tc = { title: evalText(ev.title, c), text: evalText(ev.text, c) }; } catch (e) { pend.tc = { title: String(ev.id), text: '' }; } }
     const choiceText = evalText(choice.t, c);
     Events.markOccur(ev, c, ch);
+    // remember the player's tendencies from what they chose
+    const tdir = Object.assign({}, choice.fx && choice.fx.t, choice.ok && choice.ok.fx && choice.ok.fx.t);
+    P.tend = P.tend || {};
+    for (const k of Object.keys(tdir)) P.tend[k] = LU.clamp((P.tend[k] || 0) + Math.sign(typeof tdir[k] === 'number' ? tdir[k] : 1), -10, 10);
     let branch = choice, success = null;
     if (choice.check || choice.oddsF) {
       let p;

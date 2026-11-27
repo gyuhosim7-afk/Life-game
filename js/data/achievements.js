@@ -192,7 +192,6 @@
   a('ordinary_life', '평범한 인생 완성', '큰 명성 없이 행복하게 일생을 마쳤다.', 'gold', null);
   a('long_happy', '행복한 일생', '평균 행복도 70 이상으로 생을 마쳤다.', 'platinum', null);
   a('legendary_life', '전설적인 인물', '인생 점수 상위 등급으로 생을 마쳤다.', 'legend', null);
-  a('dynasty3', '3대의 가문', '3세대째 인생을 이어갔다.', 'platinum', (P, G) => G.generation >= 3);
   a('changed_world', '세상을 변화시킨 인물', '명성 80 이상 & 영향력 100 이상', 'legend', (P) => P.fame >= 80 && P.impact >= 100);
   a('survivor', '생존자', '전쟁·재난·전염병 중 3가지 이상의 대형 사건 경험', 'gold', (P) => [1, 10, 11, 12, 13].filter(k => P.major[k]).length >= 3);
   a('coup_witness', '격변의 시대', '쿠데타 또는 혁명을 겪었다.', 'silver', (P) => P.major[3] || P.major[5]);

@@ -244,3 +244,73 @@
     return ok(`${C.name}(으)로 이주했다.`);
   };
 })();
+
+/* Curated choices: job offers and this year's focus options, both personalised */
+(function () {
+  'use strict';
+  const LU = globalThis.LU;
+  const R = LU.R, clamp = LU.clamp;
+  const TRAIT_FOR_CAT = { science: 'curiosity', medical: 'altruism', politics: 'leaderT', military: 'cou', business: 'ambition', arts: 'creativeT', sports: 'compete', other: 'adventure', labor: 'responsib' };
+
+  // Score every job the player could actually get, return the best few as offers.
+  LU.Career.offers = (P, n = 4, reroll = 0) => {
+    const G = LU.G;
+    const majors = P.edu.degrees.map(d => d.field).concat(P.edu.major ? [P.edu.major] : []);
+    const seed = LU.yOf(G.T) * 7 + reroll * 131;
+    const rnd = (id) => { let h = seed; for (const ch of id) h = (h * 33 + ch.charCodeAt(0)) | 0; return (Math.abs(h) % 1000) / 1000; };
+    const cand = LU.JOBS.filter(j => !j.special && (!P.job || P.job.id !== j.id) && LU.Career.eligible(P, j).ok);
+    const scored = cand.map(j => {
+      const fit = LU.statAvg(P, j.stats);
+      let sc = fit;
+      if (j.fields && j.fields.some(f => majors.includes(f))) sc += 18;
+      if (P.jobsHad.some(id => LU.JOB[id] && LU.JOB[id].cat === j.cat)) sc += 8;
+      if (P.jobsHad.includes(j.id)) sc += 4;
+      const tk = TRAIT_FOR_CAT[j.cat]; if (tk) sc += (P.tr[tk] - 50) * 0.25;
+      if (j.edu >= 4 && P.edu.level >= 4) sc += 6; // graduates look for graduate jobs
+      if (j.cat === 'labor' && P.edu.level >= 4) sc -= 15;
+      if (j.newJob) sc += 5;
+      sc += rnd(j.id) * 14;
+      return { id: j.id, sc, chance: LU.Career.applyChance(P, j), fit };
+    }).sort((a, b) => b.sc - a.sc);
+    // at most two offers from one job family, so the list shows different paths
+    const out = [], perCat = {};
+    for (const o of scored) { const cat = LU.JOB[o.id].cat; if ((perCat[cat] || 0) >= 2) continue; perCat[cat] = (perCat[cat] || 0) + 1; out.push(o); if (out.length >= n) break; }
+    return out;
+  };
+  LU.Career.currentOffers = (P) => {
+    const G = LU.G;
+    if (!P.offers || G.T - P.offers.T >= 12 || P.offers.lvl !== P.edu.level) P.offers = { T: G.T, lvl: P.edu.level, reroll: 0, list: LU.Career.offers(P, 4, 0).map(o => o.id) };
+    return P.offers.list.filter(id => LU.JOB[id] && LU.Career.eligible(P, LU.JOB[id]).ok && (!P.job || P.job.id !== id));
+  };
+  LU.Act.moreOffers = (P) => {
+    if (P.ap < 1) return { ok: false, msg: '이번 달은 더 알아볼 시간이 없다. (행동력 부족)' };
+    P.ap -= 1; P.offers = P.offers || { T: LU.G.T, lvl: P.edu.level, reroll: 0, list: [] };
+    P.offers.reroll++; P.offers.list = LU.Career.offers(P, 4, P.offers.reroll).map(o => o.id);
+    return { ok: true, msg: '다른 일자리를 알아봤다.' };
+  };
+
+  // Life-stage aware focus suggestions (always includes the current focus)
+  LU.focusOptions = (P) => {
+    const a = LU.Player.ageY(P);
+    const F = LU.FOCUS;
+    const can = Object.keys(F).filter(k => a >= F[k].minAge && (!F[k].maxAge || a <= F[k].maxAge));
+    const j = P.job ? LU.JOB[P.job.id] : null;
+    const sc = {};
+    can.forEach(k => (sc[k] = 1));
+    const add = (k, v) => { if (k in sc) sc[k] += v; };
+    if (P.edu.enrolled) add('study', 6);
+    if (j) { add('work', 5); if (['science', 'medical'].includes(j.cat)) add('research', 4); if (j.artist || j.cat === 'arts') add('create', 4); if (j.athlete) add('exercise', 4); }
+    if (!j && !P.edu.enrolled && a >= 18) { add('selfdev', 3); add('social', 2); }
+    if (P.hp.stress > 55 || P.hp.body < 45) add('rest', 5);
+    if (P.spouseId || P.rels.some(r => r.type === 'child' && r.alive && LU.Player.ageY(r) < 18)) add('family', 3.5);
+    if (P.rels.filter(r => r.alive && r.status === 'active' && !r.fam).length < 3) add('social', 2.5);
+    if (P.s.cre > 55) add('create', 2);
+    if (P.tr.altruism > 65) add('volunteer', 2);
+    if (a >= 60) { add('hobby', 3); add('family', 2); add('work', -2); }
+    if (a < 13) { add('play', 3); add('exercise', 1.5); }
+    add('exercise', P.hp.body < 60 ? 2 : 0.5);
+    const list = Object.entries(sc).sort((x, y) => y[1] - x[1]).map(([k]) => k).slice(0, 4);
+    if (!list.includes(P.focus) && can.includes(P.focus)) list[list.length - 1] = P.focus;
+    return list;
+  };
+})();
