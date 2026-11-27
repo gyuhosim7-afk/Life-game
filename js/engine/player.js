@@ -128,6 +128,7 @@
     if (C && C.atWar.length && age >= 18 && age < 50) annual += 0.002;
     if (W.pandemic) annual += 0.0004 * W.pandemic.sev / 50 * (ageF > 65 ? 4 : 1);
     annual += 0.0003; // accidents
+    if (ageF < 15) annual *= 0.35; // childhood is protected so lives do not end too early
     if (P.flags.godmode) annual = 0;
     return detail ? { annual, lethal, j } : clamp(annual, 0, 0.98);
   };

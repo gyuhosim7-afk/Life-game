@@ -223,6 +223,7 @@
       if (ch2.oddsF) { try { odds = clamp(ch2.oddsF(c), 0, 1); } catch (e) { odds = null; } }
       return { i, text: evalText(ch2.t, c), hint: evalText(ch2.hint, c), ok, why, hidden, odds, trait: ch2.trait ? LU.statName(ch2.trait[0]) : null, special: !!ch2.trait || !!ch2.special };
     }).filter(x => !x.hidden);
+    if (!choices.some(x => x.ok)) choices.push({ i: -1, text: '어쩔 수 없이 상황을 받아들인다', hint: '다른 선택지를 고를 수 있는 조건이 되지 않는다', ok: true, why: '', hidden: false, odds: null, trait: null, special: false });
     let p = ev.p || (ev.pf ? (() => { try { return ev.pf(c); } catch (e) { return null; } })() : null);
     const meta = ev.chain ? LU.CHAINS[ev.chain] : null;
     let rarity = ev.rarity;
@@ -245,7 +246,7 @@
     const ev = LU.EVENTS[pend.id];
     const ch = pend.cid ? G.chains.find(x => x.cid === pend.cid) : null;
     const c = LU.ctx({ d: ch ? ch.data : (pend.data = pend.data || {}), ch });
-    const choice = ev.choices[idx];
+    const choice = idx === -1 ? { t: '어쩔 수 없이 상황을 받아들인다', r: '선택의 여지가 없었다. 상황을 받아들이고 살아간다.', fx: { stress: 5 } } : ev.choices[idx];
     if (!choice) return null;
     if (!pend.tc) { try { pend.tc = { title: evalText(ev.title, c), text: evalText(ev.text, c) }; } catch (e) { pend.tc = { title: String(ev.id), text: '' }; } }
     const choiceText = evalText(choice.t, c);
