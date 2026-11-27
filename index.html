@@ -3,74 +3,72 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>LIFE UNIVERSE, 한 번뿐인 인생</title>
-  <meta name="description" content="태어날 곳은 무작위, 나머지는 당신의 선택. 출생부터 사망까지 한 번의 인생을 사는 시뮬레이션.">
+  <title>LIFE UNIVERSE, 무한 인생 시뮬레이션</title>
+  <meta name="description" content="출생부터 사망까지, 개인의 인생과 세계의 역사가 동시에 흘러가는 초고도 자유도 인생 시뮬레이션">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&family=IBM+Plex+Mono:wght@400;500&family=Noto+Sans+KR:wght@500;600&family=Noto+Serif+KR:wght@400;500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-  <header class="bar" id="bar">
-    <div class="bar__inner">
-      <a class="wordmark" href="#" data-action="home" aria-label="LIFE UNIVERSE 처음 화면">LIFE UNIVERSE</a>
-      <div class="clock" id="clock" hidden></div>
-      <nav class="bar__menu" aria-label="메뉴">
-        <button type="button" class="btn btn--quiet" data-action="title-archive">지난 인생</button>
-      </nav>
-    </div>
-  </header>
 
-  <main id="app">
-    <!-- Start -->
-    <section class="screen start" id="screen-start">
-      <div class="container start__grid">
-        <div class="start__copy">
-          <h1 class="start__head">한 번뿐인 인생.</h1>
-          <p class="lead">태어날 곳은 고를 수 없다. 그다음은 모두 당신의 선택이다.</p>
-          <div class="start__actions">
-            <button type="button" class="btn btn--primary btn--lg" data-action="title-new">태어나기</button>
-            <button type="button" class="btn btn--lg" data-action="title-continue" id="btn-continue" hidden>이어서 살기</button>
+  <!-- Title -->
+  <section id="title-screen">
+    <div class="title-box">
+      <h1 class="logo">LIFE UNIVERSE</h1>
+      <div class="subtitle">무한 인생 시뮬레이션</div>
+      <div class="title-menu">
+        <button class="btn primary lg" data-action="title-new">태어나기</button>
+        <button class="btn lg" data-action="title-continue" id="btn-continue">이어하기</button>
+        <button class="btn" data-action="title-archive">이전 인생 기록</button>
+        <button class="btn" data-action="title-settings">설정</button>
+        <details class="newlife-opts">
+          <summary>출생 조건 직접 정하기 (비워두면 무작위)</summary>
+          <div class="col" style="margin-top:10px">
+            <label>이름<input id="opt-name" placeholder="무작위"></label>
+            <label>성별<select id="opt-gender"><option value="">무작위</option><option value="M">남성</option><option value="F">여성</option></select></label>
+            <label>출생 연도 (1940~2040)<input id="opt-year" type="number" min="1940" max="2040" placeholder="무작위"></label>
+            <label>출생 국가<select id="opt-country"><option value="">무작위</option></select></label>
           </div>
-          <details class="disclosure">
-            <summary>출생 조건 직접 정하기</summary>
-            <div class="form-grid">
-              <label>이름<input id="opt-name" name="name" autocomplete="off" placeholder="무작위"></label>
-              <label>성별<select id="opt-gender" name="gender"><option value="">무작위</option><option value="M">남성</option><option value="F">여성</option></select></label>
-              <label>출생 연도<input id="opt-year" name="year" type="number" inputmode="numeric" min="1940" max="2040" placeholder="무작위, 1940~2040"></label>
-              <label>출생 국가<select id="opt-country" name="country"><option value="">무작위 (인구에 비례)</option></select></label>
-            </div>
-          </details>
-        </div>
-        <div class="sheet start__sheet" aria-label="이 게임의 규칙">
-          <h2>규칙</h2>
-          <dl class="facts">
-            <div><dt>한 판</dt><dd>출생부터 사망까지, 단 한 번의 일생</dd></div>
-            <div><dt>시간</dt><dd>멈추지 않는 한 흐른다. 1배속에서 1년은 약 40초</dd></div>
-            <div><dt>선택</dt><dd>지금까지의 선택과 능력에 맞는 길만 보인다</dd></div>
-            <div><dt>죽음</dt><dd>정해진 나이는 없다. 건강, 나라, 운이 정한다</dd></div>
-            <div><dt>세계</dt><dd>당신이 없어도 전쟁, 선거, 발명이 일어난다</dd></div>
-          </dl>
-        </div>
+        </details>
       </div>
-    </section>
+      <p class="tiny dim" style="margin-top:22px">한 판은 한 번의 인생. 진행은 이 브라우저에 자동 저장된다.</p>
+    </div>
+  </section>
 
-    <section class="screen" id="screen-page" hidden><div class="container page" id="page-content"></div></section>
+  <!-- Birth reveal / Death / Archive pages -->
+  <section id="page-screen" class="hidden"><div class="page" id="page-content"></div></section>
 
-    <!-- Life -->
-    <section class="screen" id="screen-life" hidden>
-      <div class="tabs" role="tablist" aria-label="화면" id="nav"></div>
-      <div class="container life" id="main"></div>
-    </section>
-  </main>
+  <!-- Game -->
+  <section id="game-screen" class="hidden">
+    <header class="topbar" id="topbar"></header>
+    <div class="layout">
+      <nav class="nav" id="nav"></nav>
+      <main class="main" id="main"></main>
+      <aside class="side" id="side"></aside>
+    </div>
+    <footer class="timebar" id="timebar">
+      <span class="date" id="tb-date"></span>
+      <button class="btn sm" data-adv="1">1개월</button>
+      <button class="btn sm" data-adv="6">6개월</button>
+      <button class="btn sm" data-adv="12">1년</button>
+      <button class="btn sm" data-adv="60">5년</button>
+      <button class="btn sm" data-adv="120">10년</button>
+      <span class="row" style="gap:4px"><input id="adv-custom" type="number" min="1" max="1200" value="24" style="width:70px" aria-label="사용자 지정 개월"><button class="btn sm" data-action="adv-custom">개월 진행</button></span>
+      <button class="btn sm" data-action="adv-auto" id="btn-auto">자동 진행</button>
+      <button class="btn sm danger hidden" data-action="adv-stop" id="btn-stop">중단</button>
+      <span class="running" id="tb-running"></span>
+    </footer>
+  </section>
 
   <div id="modal-root"></div>
-  <div id="toasts" aria-live="polite"></div>
+  <div id="toasts"></div>
 
   <script src="js/manifest.js"></script>
   <script src="js/core.js"></script>
   <script src="js/data/stats.js"></script>
   <script src="js/data/world_data.js"></script>
+  <script src="js/data/countries_more.js"></script>
   <script src="js/data/jobs.js"></script>
   <script src="js/engine/state.js"></script>
   <script src="js/engine/effects.js"></script>
@@ -91,7 +89,6 @@
   <script src="js/engine/endgame.js"></script>
   <script src="js/ui/ui.js"></script>
   <script src="js/ui/tabs.js"></script>
-  <script src="js/ui/lifeview.js"></script>
   <script src="js/ui/pages.js"></script>
   <script src="js/main.js"></script>
 </body>

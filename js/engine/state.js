@@ -168,7 +168,7 @@
     G.worldStartYear = G.world.startYear;
     const W = G.world;
     const alive = Object.keys(W.countries).filter(k => W.countries[k].alive);
-    const country = opts.country && W.countries[opts.country] ? opts.country : R.weighted(alive, k => Math.pow(W.countries[k].pop, 0.7));
+    const country = opts.country && W.countries[opts.country] ? opts.country : R.weighted(alive, k => W.countries[k].pop);
     const C = W.countries[country];
     const gender = opts.gender || (R.chance(0.5) ? 'M' : 'F');
 

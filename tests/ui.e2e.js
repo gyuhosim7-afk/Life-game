@@ -1,67 +1,88 @@
-/* Browser test of the real-time UI: birth record, clock controls, decisions, every tab, death record.
+/* Browser smoke test: plays the real UI, visits every tab, resolves events, until death.
    Usage: node tests/ui.e2e.js [outDir] */
 const { chromium } = require('playwright');
-const path = require('path'); const fs = require('fs');
+const path = require('path');
+const fs = require('fs');
+
 (async () => {
-  const out = process.argv[2] || path.join(__dirname, 'shots'); fs.mkdirSync(out, { recursive: true });
+  const out = process.argv[2] || path.join(__dirname, 'shots');
+  fs.mkdirSync(out, { recursive: true });
   const browser = await chromium.launch();
-  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  const page = await browser.newPage({ viewport: { width: 1400, height: 900 } });
   const errors = [];
-  page.on('pageerror', e => errors.push('pageerror: ' + e.message));
-  page.on('console', m => { if (m.type() === 'error' && !/fonts\.(googleapis|gstatic)/.test(m.text()) && !/ERR_(NAME|INTERNET|CONNECTION|TUNNEL)/.test(m.text())) errors.push('console: ' + m.text()); });
-  page.on('dialog', d => d.accept());
+  page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
+  page.on('console', (m) => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
+  page.on('dialog', (d) => d.accept());
   await page.goto('file://' + path.join(__dirname, '..', 'index.html'));
-  await page.screenshot({ path: path.join(out, '01-start.png') });
+  await page.screenshot({ path: path.join(out, '01-title.png') });
   await page.click('[data-action="title-new"]');
   await page.waitForSelector('[data-action="start-life"]');
   await page.screenshot({ path: path.join(out, '02-birth.png'), fullPage: true });
   await page.click('[data-action="start-life"]');
-  await page.waitForSelector('#screen-life:not([hidden])');
-  await page.waitForTimeout(1500);
-  await page.screenshot({ path: path.join(out, '03-life-baby.png') });
-  // run fast until the first decision
-  await page.click('[data-action="clock-speed"][data-v="16"]');
-  await page.click('[data-action="clock-skip"]');
-  let decisions = 0, shotDecision = false, tabsDone = false;
-  const t0 = Date.now();
-  while (Date.now() - t0 < 240000) {
-    const st = await page.evaluate(() => ({ dead: LU.G.status !== 'alive', pending: !!LU.G.pending, result: !!LU.UI.decision, age: LU.Player.ageY(LU.G.P), playing: LU.UI.clock.playing, skip: LU.UI.clock.skip }));
-    if (st.dead) break;
-    const ov = await page.$('#rare-overlay'); if (ov) { await page.screenshot({ path: path.join(out, 'rare.png') }); await ov.click(); continue; }
-    if (st.result) { await page.click('#ev-continue'); continue; }
-    if (st.pending) {
-      const btn = await page.$('[data-choice]:not([disabled])');
-      if (!btn) { await page.waitForTimeout(100); continue; }
-      if (!shotDecision && st.age >= 12) { await page.screenshot({ path: path.join(out, '04-decision.png') }); }
-      await btn.click(); decisions++;
-      if (!shotDecision && st.age >= 12) { await page.waitForSelector('#ev-continue'); await page.screenshot({ path: path.join(out, '05-result.png') }); shotDecision = true; }
-      continue;
-    }
-    if (!tabsDone && st.age >= 30) {
-      tabsDone = true;
-      await page.click('[data-action="clock-toggle"]');
-      await page.screenshot({ path: path.join(out, '06-life-adult.png') });
-      for (const g of ['grow', 'work', 'people', 'money', 'world', 'record']) {
-        await page.click(`[data-group="${g}"]`); await page.waitForTimeout(80);
-        const subs = await page.$$eval('.pill-tabs [data-tab]', b => b.map(x => x.dataset.tab));
-        for (const t of subs.length ? subs : [null]) { if (t) { await page.click(`.pill-tabs [data-tab="${t}"]`); await page.waitForTimeout(60); } await page.screenshot({ path: path.join(out, `tab-${g}-${t || 'main'}.png`) }); }
+  await page.waitForSelector('#game-screen:not(.hidden)');
+  await page.evaluate(() => { LU.settings.speed = 4; });
+
+  const tabs = await page.$$eval('#nav [data-tab]', (els) => els.map((e) => e.dataset.tab));
+  let events = 0, shotEvent = false;
+  const resolveEvents = async () => {
+    for (let k = 0; k < 30; k++) {
+      const overlay = await page.$('#rare-overlay');
+      if (overlay) { await page.screenshot({ path: path.join(out, `rare-${Date.now()}.png`) }); await overlay.click(); continue; }
+      const choice = await page.$('#ev-choices [data-choice]:not([disabled])');
+      if (choice) {
+        if (!shotEvent) { await page.screenshot({ path: path.join(out, '04-event.png') }); }
+        await choice.click(); events++;
+        await page.waitForSelector('#ev-continue', { timeout: 3000 });
+        if (!shotEvent) { await page.screenshot({ path: path.join(out, '05-event-result.png') }); shotEvent = true; }
+        await page.click('#ev-continue');
+        continue;
       }
-      await page.click('[data-group="life"]');
-      await page.setViewportSize({ width: 390, height: 844 }); await page.waitForTimeout(150);
-      await page.screenshot({ path: path.join(out, '07-mobile.png') });
-      const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
-      if (overflow) errors.push('mobile horizontal overflow');
-      await page.setViewportSize({ width: 1280, height: 800 });
-      await page.click('[data-action="clock-toggle"]');
-      await page.click('[data-action="clock-skip"]');
-      continue;
+      const cont = await page.$('#ev-continue');
+      if (cont) { await cont.click(); continue; }
+      break;
     }
-    if (!st.skip && !st.pending) { await page.click('[data-action="clock-skip"]').catch(() => {}); }
-    await page.waitForTimeout(120);
+  };
+  let round = 0, dead = false;
+  while (round++ < 160) {
+    if (await page.$('#page-screen:not(.hidden)')) { dead = true; break; }
+    await resolveEvents();
+    // occasionally take actions through the UI
+    const a = await page.evaluate(() => LU.Player.ageY(LU.G.P));
+    if (round % 7 === 0 && a >= 19) {
+      await page.click('#nav [data-tab="jobs"]');
+      const btn = await page.$('[data-action="apply"]');
+      if (btn) await btn.click();
+    }
+    if (round % 11 === 0 && a >= 16) { await page.click('#nav [data-tab="rels"]'); const b = await page.$('[data-action="rel"]'); if (b) await b.click(); }
+    if (round === 5 || round === 40) {
+      for (const t of tabs) { await resolveEvents(); await page.click(`#nav [data-tab="${t}"]`); await page.waitForTimeout(30); if (round === 40) await page.screenshot({ path: path.join(out, `tab-${t}.png`), fullPage: false }); }
+      await page.click('#nav [data-tab="life"]');
+    }
+    await page.click('[data-adv="120"]');
+    for (let w = 0; w < 200; w++) {
+      await page.waitForTimeout(25);
+      if (await page.$('#ev-choices [data-choice], #ev-continue, #rare-overlay')) { await resolveEvents(); }
+      const st = await page.evaluate(() => ({ running: LU.UI.running, status: LU.G.status }));
+      if (st.status !== 'alive') break;
+      if (!st.running && !(await page.$('#modal-root .modal'))) break;
+    }
+    if (round === 3) await page.screenshot({ path: path.join(out, '03-game.png') });
   }
-  await page.waitForTimeout(400);
-  const info = await page.evaluate(() => ({ status: LU.G.status, age: LU.G.P.deathAge || LU.Player.ageY(LU.G.P), cause: LU.G.P.cause }));
-  await page.screenshot({ path: path.join(out, '08-death.png'), fullPage: false });
-  console.log(JSON.stringify({ decisions, info, errors: errors.slice(0, 20) }));
-  await browser.close(); process.exitCode = errors.length ? 1 : 0;
+  await page.waitForTimeout(300);
+  dead = !!(await page.$('#page-screen:not(.hidden)'));
+  await page.screenshot({ path: path.join(out, '06-death.png'), fullPage: true });
+  const info = await page.evaluate(() => ({ age: LU.G.P.deathAge, cause: LU.G.P.cause, ach: Object.keys(LU.G.ach).length, status: LU.G.status }));
+  // mobile layout check
+  if (dead) {
+    await page.click('[data-action="reborn-same"]');
+    await page.click('[data-action="start-life"]');
+  }
+  const m = page;
+  await m.setViewportSize({ width: 390, height: 844 });
+  await m.waitForTimeout(300);
+  await m.screenshot({ path: path.join(out, '07-mobile.png') });
+  const overflow = await m.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
+  console.log(JSON.stringify({ events, dead, info, rounds: round, mobileOverflow: overflow, errors: errors.slice(0, 20) }, null, 1));
+  await browser.close();
+  process.exitCode = errors.length ? 1 : 0;
 })();

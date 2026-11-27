@@ -361,7 +361,7 @@
     if (W.wars.length < 2) {
       for (const a of alive) for (const b of alive) {
         if (a.id >= b.id || a.atWar.includes(b.id)) continue;
-        if ((a.rel[b.id] ?? 0) < -55 && R.chance(0.012)) {
+        if ((a.rel[b.id] ?? 0) < -55 && R.chance(0.012 * 24 / alive.length)) {
           W.wars.push({ a: a.id, b: b.id, start: G.T });
           a.atWar.push(b.id); b.atWar.push(a.id);
           W.eco.cycle -= 0.3; W.eco.inflShock = (W.eco.inflShock || 0) + 2;
@@ -374,7 +374,7 @@
     }
     // diplomatic crises
     alive.forEach(a => {
-      if (R.chance(0.02)) {
+      if (R.chance(0.02 * 24 / alive.length)) {
         const b = R.pick(alive.filter(x => x.id !== a.id));
         if (!b || (a.rel[b.id] ?? 0) > 20) return;
         a.rel[b.id] = b.rel[a.id] = clamp((a.rel[b.id] ?? 0) - 20, -100, 100);
