@@ -3,8 +3,17 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>LIFE UNIVERSE, 무한 인생 시뮬레이션</title>
-  <meta name="description" content="출생부터 사망까지, 개인의 인생과 세계의 역사가 동시에 흘러가는 초고도 자유도 인생 시뮬레이션">
+  <title>인생 우주</title>
+  <meta name="description" content="인생 우주(LIFE UNIVERSE)는 155개 나라 중 인구에 비례해 무작위로 태어나 출생부터 사망까지 한 번의 인생을 사는 무료 웹 인생 시뮬레이션 게임이다. 140개 직업, 50종 대형 사건, 49종 초희귀 사건, 독립적으로 움직이는 세계.">
+  <meta name="keywords" content="인생 우주, LIFE UNIVERSE, 인생 시뮬레이션, 인생 게임, 웹 게임, 텍스트 게임, 무작위 출생, 한 번뿐인 인생">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="인생 우주">
+  <meta property="og:title" content="인생 우주, 한 번뿐인 인생 시뮬레이션">
+  <meta property="og:description" content="155개 나라 중 한 곳에서 무작위로 태어나 사망할 때까지 살아 보는 웹 인생 시뮬레이션 게임.">
+  <meta property="og:locale" content="ko_KR">
+  <meta name="twitter:card" content="summary">
+  <meta name="robots" content="index, follow">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"인생 우주","alternateName":"LIFE UNIVERSE","description":"출생부터 사망까지 한 번의 인생과 세계의 역사가 함께 흐르는 웹 인생 시뮬레이션 게임","genre":"인생 시뮬레이션","inLanguage":"ko","playMode":"SinglePlayer","applicationCategory":"Game","operatingSystem":"웹 브라우저","isAccessibleForFree":true}</script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&family=IBM+Plex+Mono:wght@400;500&family=Noto+Sans+KR:wght@500;600&family=Noto+Serif+KR:wght@400;500&display=swap" rel="stylesheet">
@@ -15,8 +24,8 @@
   <!-- Title -->
   <section id="title-screen">
     <div class="title-box">
-      <h1 class="logo">LIFE UNIVERSE</h1>
-      <div class="subtitle">무한 인생 시뮬레이션</div>
+      <h1 class="logo">인생 우주</h1>
+      <div class="subtitle">LIFE UNIVERSE, 한 번뿐인 인생 시뮬레이션</div>
       <div class="title-menu">
         <button class="btn primary lg" data-action="title-new">태어나기</button>
         <button class="btn lg" data-action="title-continue" id="btn-continue">이어하기</button>
@@ -34,6 +43,7 @@
       </div>
       <p class="tiny dim" style="margin-top:22px">한 판은 한 번의 인생. 진행은 이 브라우저에 자동 저장된다.</p>
     </div>
+    <section class="shared title-shared" aria-labelledby="shared-h"><h2 class="section-title" id="shared-h">함께 나눈 삶 <span class="muted">각자 살아 본 한 번의 인생과 남긴 한마디</span></h2><div data-share-feed data-limit="9"><p class="empty">나눈 삶을 불러오는 중이다.</p></div></section>
   </section>
 
   <!-- Birth reveal / Death / Archive pages -->
@@ -90,6 +100,7 @@
   <script src="js/ui/ui.js"></script>
   <script src="js/ui/tabs.js"></script>
   <script src="js/ui/pages.js"></script>
+  <script src="js/ui/share.js"></script>
   <script src="js/main.js"></script>
 </body>
 </html>

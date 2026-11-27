@@ -1,0 +1,42 @@
+# Publishes the game as a static website on GitHub Pages.
+# One-time setup: Settings > Pages > Source: GitHub Actions.
+# Custom domain (for example lifeuniverse.life): add a repository variable SITE_DOMAIN with the domain,
+# point the domain's DNS at GitHub Pages, and the workflow writes the CNAME file.
+name: Deploy website
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: pages
+        uses: actions/configure-pages@v5
+      - name: Build site
+        env:
+          SITE_DOMAIN: ${{ vars.SITE_DOMAIN }}
+          BASE_URL: ${{ steps.pages.outputs.base_url }}
+        run: |
+          mkdir -p _site
+          cp -r index.html css js img _site/
+          URL="${BASE_URL%/}/"
+          if [ -n "$SITE_DOMAIN" ]; then echo "$SITE_DOMAIN" > _site/CNAME; URL="https://$SITE_DOMAIN/"; fi
+          sed -i "s#<meta name=\"robots\" content=\"index, follow\">#<meta name=\"robots\" content=\"index, follow\">\n  <link rel=\"canonical\" href=\"$URL\">\n  <meta property=\"og:url\" content=\"$URL\">\n  <meta property=\"og:image\" content=\"${URL}img/og.png\">#" _site/index.html
+          printf 'User-agent: *\nAllow: /\nSitemap: %ssitemap.xml\n' "$URL" > _site/robots.txt
+          printf '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>%s</loc><changefreq>weekly</changefreq></url></urlset>\n' "$URL" > _site/sitemap.xml
+          touch _site/.nojekyll
+      - uses: actions/upload-pages-artifact@v3
+      - id: deployment
+        uses: actions/deploy-pages@v4

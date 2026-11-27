@@ -219,7 +219,7 @@
     const P = G.P;
     if (x.reward && P) { const c = LU.ctx(); LU.applyFx(c, x.reward); }
     const meta = LU.getMeta(); if (!meta.achAll[id]) { meta.achAll[id] = Date.now(); LU.setMeta(meta); }
-    if (P) LU.tl(`🏆 업적 달성: ${x.name}`, 'ach');
+    if (P) LU.tl(`업적 달성: ${x.name}`, 'ach');
     if (LU.UI && LU.UI.achToast) LU.UI.achToast(x);
     return true;
   };

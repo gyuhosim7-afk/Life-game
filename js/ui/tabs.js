@@ -191,7 +191,7 @@
   UI.on('enroll', act((d) => LU.Act.enroll(P(), d.t, sub('eduMajor', P().edu.major || 'physics'), sub('eduAbroad', '') || null)));
   UI.on('resume', act(() => LU.Act.resume(P())));
   UI.on('leave', act(() => LU.Act.leave(P())));
-  UI.on('dropout', act(() => (confirm('정말 자퇴하시겠습니까?') ? LU.Act.dropout(P()) : null)));
+  UI.on('dropout', () => UI.ask('정말 자퇴하시겠습니까?', () => UI.notify(LU.Act.dropout(P()))));
   UI.on('chgmajor', act(() => LU.Act.changeMajor(P(), $('#chg-major').value)));
   UI.on('ged', act(() => LU.Act.ged(P())));
 
@@ -295,8 +295,8 @@
     if (a === 'invest' || a === 'withdraw') arg = num('co-amt-' + d.id);
     if (a === 'expand') arg = $('#co-exp-' + d.id).value;
     if (a === 'acquire') arg = $('#co-acq-' + d.id).value;
-    if ((a === 'sell' || a === 'close') && !confirm(a === 'sell' ? '회사를 매각하시겠습니까?' : '회사를 폐업하시겠습니까?')) return;
-    UI.notify(LU.Biz.act(P(), co, a, arg));
+    const run = () => UI.notify(LU.Biz.act(P(), co, a, arg));
+    if (a === 'sell' || a === 'close') UI.ask(a === 'sell' ? '회사를 매각하시겠습니까?' : '회사를 폐업하시겠습니까?', run); else run();
   });
 
   // ========================= 인간관계 =========================
@@ -336,8 +336,8 @@
   });
   UI.on('rel', (d) => {
     const r = P().rels.find(x => x.id === d.id);
-    if (['divorce', 'distance', 'breakup'].includes(d.a) && !confirm('정말 하시겠습니까?')) return;
-    UI.notify(LU.Rel.interact(P(), r, d.a));
+    const run = () => UI.notify(LU.Rel.interact(P(), r, d.a));
+    if (['divorce', 'distance', 'breakup'].includes(d.a)) UI.ask('정말 하시겠습니까?', run); else run();
   });
 
   // ========================= 가족 =========================
@@ -426,7 +426,7 @@
   UI.on('party', act(() => LU.Politics.joinParty(P(), $('#party-sel').value)));
   UI.on('run', act((d) => LU.Politics.run(P(), d.o)));
   UI.on('trip', act((d) => { const r = LU.Travel.trip(P(), d.id); setTimeout(() => { LU.Events.process(); if (LU.G.pending) UI.showEvent(); }, 50); return r; }));
-  UI.on('emigrate', act((d) => (confirm('이주하면 대부분의 직업과 정치 경력을 잃습니다. 이주하시겠습니까?') ? LU.Act.emigrate(P(), d.id) : null)));
+  UI.on('emigrate', (d) => UI.ask('이주하면 대부분의 직업과 정치 경력을 잃습니다. 이주하시겠습니까?', () => UI.notify(LU.Act.emigrate(P(), d.id))));
 
   // ========================= 뉴스 =========================
   tab('news', '뉴스', '', () => {
@@ -504,8 +504,8 @@
   });
   UI.on('import', () => { const f = $('#import-file'); f.onchange = () => { const file = f.files[0]; if (!file) return; const rd = new FileReader(); rd.onload = () => { try { const d = JSON.parse(rd.result); if (d.save && d.save.P) { LU.G = d.save; LU.save(); } if (d.archive) LU.store.set(LU.ARCHIVE_KEY, d.archive); if (d.meta) LU.setMeta(d.meta); UI.toast('불러오기 완료'); UI.startGame(); } catch (e) { UI.toast('잘못된 파일입니다.', 'bad'); } }; rd.readAsText(file); }; f.click(); });
   UI.on('to-title', () => { UI.stopRun(); LU.save(); UI.Pages.title(); });
-  UI.on('restart', () => { if (!confirm('현재 인생을 포기하고 새로 시작할까요? (현재 인생은 기록되지 않습니다)')) return; UI.stopRun(); LU.store.del(LU.SAVE_KEY); UI.Pages.title(); });
-  UI.on('wipe', () => { if (!confirm('저장 데이터, 이전 인생 기록, 업적을 모두 삭제합니다. 계속할까요?')) return; [LU.SAVE_KEY, LU.ARCHIVE_KEY, LU.META_KEY].forEach(k => LU.store.del(k)); location.reload(); });
+  UI.on('restart', () => UI.ask('현재 인생을 포기하고 새로 시작할까요? 현재 인생은 기록되지 않습니다.', () => { UI.stopRun(); LU.store.del(LU.SAVE_KEY); UI.Pages.title(); }));
+  UI.on('wipe', () => UI.ask('저장 데이터, 이전 인생 기록, 업적을 모두 삭제합니다. 계속할까요?', () => { [LU.SAVE_KEY, LU.ARCHIVE_KEY, LU.META_KEY].forEach(k => LU.store.del(k)); location.reload(); }));
   UI.on('archive', () => { UI.stopRun(); UI.Pages.archive(); });
   UI.on('dev-force', () => { if (LU.Events.force($('#dev-ev').value)) { if (LU.G.pending) UI.showEvent(); else UI.refresh(); } else UI.toast('발생시킬 수 없습니다 (이미 진행 중일 수 있음)', 'bad'); });
   UI.on('dev-money', () => { P().fin.cash += 1e6; P().flags.forcedEvent = G().T; UI.refresh(); });

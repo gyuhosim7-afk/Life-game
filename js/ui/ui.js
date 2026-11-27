@@ -121,6 +121,17 @@
     setTimeout(UI.loop, sp.delay);
   };
 
+  // ---------- in-page confirmation (window.confirm is blocked inside embedded viewers) ----------
+  UI.ask = (msg, onYes) => {
+    const root = document.createElement('div');
+    root.className = 'modal-back ask-back';
+    root.innerHTML = `<div class="modal ask" role="alertdialog" aria-modal="true"><p class="ev-text"></p><div class="row" style="margin-top:16px"><button type="button" class="btn primary" data-ask="yes">계속</button><button type="button" class="btn" data-ask="no">취소</button></div></div>`;
+    root.querySelector('.ev-text').textContent = msg;
+    const close = () => root.remove();
+    root.addEventListener('click', (e) => { const b = e.target.closest('[data-ask]'); if (!b && e.target !== root) return; close(); if (b && b.dataset.ask === 'yes') onYes(); });
+    document.body.appendChild(root);
+    root.querySelector('[data-ask="yes"]').focus();
+  };
   // ---------- event modal ----------
   const modalRoot = () => $('#modal-root');
   UI.closeModal = () => { modalRoot().innerHTML = ''; };

@@ -7,6 +7,7 @@
   const page = (html) => { $('#page-content').innerHTML = html; UI.show('page-screen'); };
 
   Pages.title = () => {
+    setTimeout(() => LU.Share.render(), 0);
     UI.show('title-screen');
     $('#btn-continue').classList.toggle('hidden', !LU.hasSave());
     const sel = $('#opt-country');
@@ -52,7 +53,7 @@
         <p style="margin:8px 0 0">${esc(rec.verdict)}</p></div>
         <div style="text-align:center"><div class="grade">${rec.grade}</div><div class="small muted">인생 점수 ${rec.score.toLocaleString()}</div></div></div></div>
       ${fresh ? `<div class="card" style="margin-top:14px"><h3>다음 인생</h3><div class="row"><button class="btn primary" data-action="reborn-new">새 인생 시작</button><button class="btn" data-action="to-title2">타이틀로</button></div>
-        <p class="tiny dim">한 판은 한 번의 인생이다. 새 인생은 완전히 새로운 세계에서 시작한다.</p></div>` : `<div class="row" style="margin-top:12px"><button class="btn" data-action="archive">← 기록 목록</button></div>`}
+        <p class="tiny dim">한 판은 한 번의 인생이다. 새 인생은 완전히 새로운 세계에서 시작한다.</p></div>${LU.Share.formHtml(rec)}` : `<div class="row" style="margin-top:12px"><button class="btn" data-action="archive">기록 목록으로</button></div>`}
       <div class="grid2" style="margin-top:14px">
         <div class="card"><h3>최종 결과</h3><div class="kv">
           <span>최종 재산</span><b>${LU.fmtMoney(rec.netWorth)}</b><span>최고 재산</span><span>${LU.fmtMoney(rec.peak)}</span><span>최종 직업</span><span>${esc(rec.finalJob)}</span>
@@ -69,7 +70,9 @@
         <div class="card"><h3>최종 능력치</h3>${rec.catAvg.map(x => `<div class="stat-row"><span>${esc(x.n)}</span>${UI.bar(x.v)}<span>${x.v}</span></div>`).join('')}<h4>최고 능력치</h4><div class="row" style="gap:4px">${rec.topStats.slice(0, 12).map(s => `<span class="tag">${esc(s.n)} ${s.v}</span>`).join('')}</div></div>
       </div>
       <div class="card" style="margin-top:14px"><h3>사망 시점의 세계 (${rec.world.year}년)</h3><div class="small">경기: ${({ boom: '호황', normal: '보통', recession: '침체', crisis: '위기' })[rec.world.eco]} · 국가 수 ${rec.world.countries} · 전쟁 ${rec.world.wars}건${rec.world.pandemic ? ' · 대유행 중' : ''}<br>주요국: ${rec.world.top.map(esc).join(', ')}<br>기술: ${Object.entries(rec.world.tech).map(([k, v]) => `${esc(k)} ${v}`).join(' · ')}<br>외계: 신호 ${rec.world.aliens.signal ? '확인' : '-'} · 생명 ${rec.world.aliens.life ? '확인' : '-'} · 접촉 ${rec.world.aliens.contact ? '성공' : '-'}</div></div>
-      <div class="card" style="margin-top:14px"><h3>인생 연표</h3><div class="tl scroll" style="max-height:600px">${tl}</div></div>`);
+      <div class="card" style="margin-top:14px"><h3>인생 연표</h3><div class="tl scroll" style="max-height:600px">${tl}</div></div>
+      <section class="shared" style="margin-top:28px"><h2 class="section-title">함께 나눈 삶 <span class="muted">다른 사람들이 살고 나눈 한 번의 인생</span></h2><div data-share-feed data-limit="6"></div></section>`);
+    LU.Share.render();
   };
 
   Pages.archive = () => {
@@ -84,10 +87,8 @@
 
   UI.on('title-new', () => {
     const name = $('#opt-name').value.trim(); const gender = $('#opt-gender').value; const year = Number($('#opt-year').value) || null; const country = $('#opt-country').value || null;
-    if (LU.hasSave() && !confirm('진행 중인 인생이 있습니다. 새 인생을 시작하면 현재 저장이 덮어써집니다. 계속할까요?')) return;
-    LU.G = null;
-    LU.Game.newLife({ name: name || null, gender: gender || null, year: year && year >= 1940 && year <= 2040 ? year : null, country });
-    Pages.birth();
+    const go = () => { LU.G = null; LU.Game.newLife({ name: name || null, gender: gender || null, year: year && year >= 1940 && year <= 2040 ? year : null, country }); Pages.birth(); };
+    if (LU.hasSave()) UI.ask('진행 중인 인생이 있습니다. 새 인생을 시작하면 현재 저장이 덮어써집니다. 계속할까요?', go); else go();
   });
   UI.on('start-life', () => { LU.save(); UI.startGame(); UI.toast('인생이 시작되었다. 아래의 시간 진행 버튼으로 시간을 흘려보내자.'); });
   UI.on('title-continue', () => { const G = LU.load(); if (!G) { UI.toast('저장된 인생이 없습니다.', 'bad'); return; } if (G.status !== 'alive') { Pages.death(); return; } UI.startGame(); });

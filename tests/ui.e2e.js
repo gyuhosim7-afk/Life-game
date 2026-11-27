@@ -74,7 +74,7 @@ const fs = require('fs');
   const info = await page.evaluate(() => ({ age: LU.G.P.deathAge, cause: LU.G.P.cause, ach: Object.keys(LU.G.ach).length, status: LU.G.status }));
   // mobile layout check
   if (dead) {
-    await page.click('[data-action="reborn-same"]');
+    await page.click('[data-action="reborn-new"]');
     await page.click('[data-action="start-life"]');
   }
   const m = page;
