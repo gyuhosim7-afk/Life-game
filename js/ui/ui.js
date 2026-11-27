@@ -22,7 +22,7 @@
     t.textContent = text;
     $('#toasts').appendChild(t);
     setTimeout(() => t.remove(), 3400);
-    while ($('#toasts').children.length > 4) $('#toasts').firstChild.remove();
+    while ($('#toasts').children.length > 2) $('#toasts').firstChild.remove();
   };
   UI._achQ = [];
   UI.achToast = (x) => {
@@ -33,7 +33,7 @@
       const t = document.createElement('div'); t.className = 'toast ach';
       t.innerHTML = q.length === 1 ? `업적 <b>${esc(q[0].name)}</b><br><span class="muted">${esc(q[0].desc)}</span>` : `업적 ${q.length}개 달성<br><span class="muted">${q.slice(0, 5).map(a => esc(a.name)).join(', ')}${q.length > 5 ? ` 외 ${q.length - 5}개` : ''}</span>`;
       $('#toasts').appendChild(t); setTimeout(() => t.remove(), 4500);
-      while ($('#toasts').children.length > 4) $('#toasts').firstChild.remove();
+      while ($('#toasts').children.length > 2) $('#toasts').firstChild.remove();
     }, 150);
   };
 
@@ -174,7 +174,7 @@
   document.addEventListener('keydown', (e) => {
     if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
     if ($('#screen-life').hidden || !LU.G) return;
-    if (LU.G.pending && !UI.decision) { const n = Number(e.key); if (n >= 1 && n <= 4) { const b = document.querySelectorAll('[data-choice]')[n - 1]; if (b) b.click(); } return; }
+    if (LU.G.pending && !UI.decision) { const n = Number(e.key); if (n >= 1 && n <= 9) { const b = document.querySelectorAll('[data-choice]')[n - 1]; if (b && !b.disabled) b.click(); } return; }
     if (UI.decision && e.key === 'Enter') { UI.afterDecision(); return; }
     if (e.key === ' ' && e.target === document.body) { e.preventDefault(); UI.actions['clock-toggle'](); }
   });

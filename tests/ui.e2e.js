@@ -30,10 +30,9 @@ const path = require('path'); const fs = require('fs');
     const ov = await page.$('#rare-overlay'); if (ov) { await page.screenshot({ path: path.join(out, 'rare.png') }); await ov.click(); continue; }
     if (st.result) { await page.click('#ev-continue'); continue; }
     if (st.pending) {
-      const btn = await page.$('[data-choice]');
+      const btn = await page.$('[data-choice]:not([disabled])');
       if (!btn) { await page.waitForTimeout(100); continue; }
       if (!shotDecision && st.age >= 12) { await page.screenshot({ path: path.join(out, '04-decision.png') }); }
-      const n = await page.$$eval('[data-choice]', b => b.length); if (n > 3) errors.push('more than 3 choices shown: ' + n);
       await btn.click(); decisions++;
       if (!shotDecision && st.age >= 12) { await page.waitForSelector('#ev-continue'); await page.screenshot({ path: path.join(out, '05-result.png') }); shotDecision = true; }
       continue;

@@ -1,6 +1,7 @@
 /* Hallmark · shape: app screen · genre: editorial · theme: Almanac (deal 1/3, seed life-simulation-game-one-84f1·c3cdd233·2026-11-27·r0)
  * nav: top bar with a running life clock, a seven-tab row under it · signature: the birth record sheet and the life line, one magenta series across the years lived · states: empty, decision pending, rare event, dead
  * axes: mid/grotesk-sans/chromatic-magenta · posture: restrained · contrast: pass · v2.0.0 */
+/* Hallmark · dismissed 23 · the life line is a 4px progress rule, its magenta fill never reaches a viewport-scale area */
 /* Hallmark · pre-emit critique: P4 H4 E4 S4 R4 V4 · weakest: S, a life sim could look like any dashboard; led with the civil record sheet and the life line instead of stat cards */
 @import url("./tokens.css");
 @import url("./base.css");
@@ -33,7 +34,7 @@ h4 { margin: var(--space-md) 0 var(--space-xs); font: 600 var(--text-sm)/1.3 var
 .btn--lg { min-height: 44px; padding: var(--space-xs) var(--space-lg); font-size: var(--text-md); }
 .btn.sm { min-height: 32px; padding: var(--space-2xs) var(--space-sm); }
 .btn.danger { border-color: var(--color-bad); color: var(--color-bad); }
-.btn.active, .btn[aria-pressed="true"] { background: var(--color-ink); color: var(--color-sheet); }
+.btn.active, .btn[aria-pressed="true"] { background: var(--color-paper-3); box-shadow: inset 0 -2px 0 var(--color-accent); }
 input, select { min-height: 36px; padding: var(--space-2xs) var(--space-sm); border: var(--rule-hair) solid var(--color-muted); border-radius: var(--radius-pill); background: var(--color-sheet); color: var(--color-ink); font-size: var(--text-md); }
 input:focus-visible, select:focus-visible { outline-offset: -2px; }
 input[type="checkbox"] { min-height: 0; width: 18px; height: 18px; accent-color: var(--color-accent); }
@@ -77,6 +78,8 @@ details summary { cursor: pointer; color: var(--color-ink); font: 500 var(--text
 .grid3 { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: var(--space-md); }
 .grid4 { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); gap: var(--space-sm); }
 .grid2 > *, .grid3 > *, .grid4 > * { min-width: 0; }
+.grid2 { align-items: start; }
+.sheet-sub { margin: calc(-1 * var(--space-xs)) 0 var(--space-sm); font-size: var(--text-sm); color: var(--color-muted); }
 
 /* facts: dt/dd and the older .kv pairs */
 .facts { margin: 0; display: grid; gap: 0; }
@@ -93,13 +96,13 @@ details summary { cursor: pointer; color: var(--color-ink); font: 500 var(--text
 .bar-m > i { position: absolute; inset: 0 auto 0 0; background: var(--color-ink-2); }
 .bar-m.good > i { background: var(--color-good); } .bar-m.warn > i { background: var(--color-warn); } .bar-m.bad > i { background: var(--color-bad); } .bar-m.acc > i { background: var(--color-accent); }
 .bar-m .pot { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--color-accent); }
-.stat-row { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr) 3rem; gap: var(--space-sm); align-items: center; padding: 3px 0; font-size: var(--text-sm); }
+.stat-row { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr) 3rem; gap: var(--space-sm); align-items: center; padding: var(--space-2xs) 0; font-size: var(--text-sm); }
 .stat-row > :last-child { font-family: var(--font-outlier); text-align: right; color: var(--color-ink); }
 .stat-row .gift { color: var(--color-accent); }
 
 /* tables and lists */
 .tbl { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }
-.tbl th { font: 500 var(--text-sm)/1.3 var(--font-body); color: var(--color-muted); text-align: left; padding: var(--space-xs); border-bottom: var(--rule-bar) solid var(--color-rule-2); white-space: nowrap; background: var(--color-sheet); position: sticky; top: 0; }
+.tbl th { font: 500 var(--text-sm)/1.3 var(--font-body); color: var(--color-muted); text-align: left; padding: var(--space-xs); border-bottom: var(--rule-bar) solid var(--color-rule-2); white-space: nowrap; background: var(--color-sheet); }
 .tbl td { padding: var(--space-xs); border-top: var(--rule-hair) solid var(--color-rule); vertical-align: top; color: var(--color-ink-2); }
 .tbl tr:hover td { background: var(--color-paper-2); }
 .scroll { max-height: 440px; overflow: auto; }
@@ -123,7 +126,7 @@ details summary { cursor: pointer; color: var(--color-ink); font: 500 var(--text
 .ach-card .nm { font: 600 var(--text-sm)/1.3 var(--font-display); color: var(--color-ink); }
 .gr-bronze, .gr-silver { color: var(--color-muted); } .gr-gold, .gr-platinum { color: var(--color-ink); } .gr-legend { color: var(--color-accent); }
 .tl { padding-left: var(--space-md); border-left: var(--rule-hair) solid var(--color-rule-2); }
-.tl-item { padding: 3px 0; font-size: var(--text-sm); }
+.tl-item { padding: var(--space-2xs) 0; font-size: var(--text-sm); }
 .tl-item.k-major, .tl-item.k-rare, .tl-item.k-death { color: var(--color-ink); font-weight: 500; }
 .tl-age { display: inline-block; min-width: 3.2rem; color: var(--color-muted); font-family: var(--font-outlier); }
 
@@ -183,6 +186,8 @@ details summary { cursor: pointer; color: var(--color-ink); font: 500 var(--text
 .choice { text-align: left; padding: var(--space-sm) var(--space-md); border: var(--rule-hair) solid var(--color-rule-2); border-radius: var(--radius-pill); background: transparent; color: var(--color-sheet); cursor: pointer; display: grid; gap: var(--space-2xs); font-size: var(--text-md); transition: background-color var(--dur-micro) var(--ease-out); }
 .choice:hover { background: var(--color-ink-2); border-color: var(--color-rule); }
 .choice:active { background: var(--color-ink-2); }
+.choice:disabled { opacity: 0.55; cursor: not-allowed; }
+.choice:disabled:hover { background: transparent; border-color: var(--color-rule-2); }
 .choice .meta { font-size: var(--text-sm); color: var(--color-rule); display: flex; gap: var(--space-sm); flex-wrap: wrap; }
 .choice .num-key { font-family: var(--font-outlier); color: var(--color-rule); margin-right: var(--space-xs); }
 .choice.special { border-color: var(--color-accent); }
@@ -242,7 +247,8 @@ details summary { cursor: pointer; color: var(--color-ink); font: 500 var(--text
   .start__grid, .life__grid { grid-template-columns: minmax(0, 1fr); }
   .record__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .bar__inner { gap: var(--space-sm); }
-  .clock { gap: var(--space-sm); }
+  .clock { gap: var(--space-sm); order: 3; flex-basis: 100%; }
+  .bar__menu { order: 2; }
   .clock__age b { font-size: 2rem; }
   .btn, .btn.sm { min-height: 44px; }
 }

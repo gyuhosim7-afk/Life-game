@@ -237,11 +237,9 @@
       for (const k of Object.keys(t)) { const dir = Math.sign(typeof t[k] === 'number' ? t[k] : 1); sc += dir * ((P.tr[k] - 50) / 25 + ((P.tend && P.tend[k]) || 0) * 0.25); }
       return sc;
     };
+    // Show every choice. Mark the ones that best fit this person's abilities and past choices as recommended.
     const avail = choices.filter(x => x.ok);
-    if (avail.length > 3) {
-      const keep = new Set(avail.map(x => [x, scoreOf(x)]).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([x]) => x.i));
-      choices.splice(0, choices.length, ...avail.filter(x => keep.has(x.i)));
-    } else choices.splice(0, choices.length, ...avail);
+    if (avail.length > 1) { const best = avail.map(x => [x, scoreOf(x)]).sort((a, b) => b[1] - a[1])[0][0]; best.recommended = true; }
     if (!choices.some(x => x.ok)) choices.push({ i: -1, text: '어쩔 수 없이 상황을 받아들인다', hint: '다른 선택지를 고를 수 있는 조건이 되지 않는다', ok: true, why: '', hidden: false, odds: null, trait: null, special: false });
     let p = ev.p || (ev.pf ? (() => { try { return ev.pf(c); } catch (e) { return null; } })() : null);
     const meta = ev.chain ? LU.CHAINS[ev.chain] : null;

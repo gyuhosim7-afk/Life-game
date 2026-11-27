@@ -270,6 +270,7 @@
       if (j.cat === 'labor' && P.edu.level >= 4) sc -= 15;
       if (j.newJob) sc += 5;
       sc += rnd(j.id) * 14;
+      const ch = LU.Career.applyChance(P, j); sc += ch * 40;
       return { id: j.id, sc, chance: LU.Career.applyChance(P, j), fit };
     }).sort((a, b) => b.sc - a.sc);
     // at most two offers from one job family, so the list shows different paths

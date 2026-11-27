@@ -75,18 +75,19 @@
       <p class="decision__text">${esc(v.text)}</p>
       ${v.condText || v.condFromTrigger ? `<p class="decision__cond">발생 조건: ${esc(v.condText || v.condFromTrigger)}</p>` : ''}
       ${v.rank >= 2 && v.prob ? `<div class="decision__odds">실제 설정 확률 <b>${LU.fmtOdds(v.prob)}</b>, 매달 판정. 평생 기준 약 ${LU.fmtOdds(v.lifetime)}. 모든 인생 통틀어 ${v.seenAll}번 기록됨.</div>` : ''}
-      <div class="choices">${v.choices.map((c, n) => `<button type="button" class="choice ${c.special ? 'special' : ''}" data-choice="${c.i}"><span><span class="num-key">${n + 1}</span>${c.trait ? `${esc(c.trait)}이(가) 남다른 당신만의 선택: ` : ''}${esc(c.text)}</span>${c.hint || c.odds !== null ? `<span class="meta">${c.hint ? esc(c.hint) : ''}${odds(c.odds)}</span>` : ''}</button>`).join('')}</div>
+      <div class="choices">${v.choices.map((c, n) => `<button type="button" class="choice ${c.special ? 'special' : ''}" data-choice="${c.i}" ${c.ok ? '' : 'disabled'}><span><span class="num-key">${n + 1}</span>${c.trait ? `${esc(c.trait)}이(가) 남다른 당신만의 선택: ` : ''}${esc(c.text)}</span><span class="meta">${c.hint ? `<span>${esc(c.hint)}</span>` : ''}${odds(c.odds)}${c.recommended ? '<span>지금까지의 당신에게 어울리는 선택</span>' : ''}${!c.ok ? `<span>잠김: ${esc(c.why)}</span>` : ''}</span></button>`).join('')}</div>
     </section>`;
   };
 
   const focusSheet = () => {
     const p = P(), a = age(), c = C();
-    const opts = a >= 6 ? LU.focusOptions(p) : [];
+    const rec = a >= 6 ? LU.focusOptions(p).slice(0, 2) : [];
+    const opts = a >= 6 ? Object.keys(LU.FOCUS).filter(k => a >= LU.FOCUS[k].minAge && (!LU.FOCUS[k].maxAge || a <= LU.FOCUS[k].maxAge)) : [];
     const offers = (!p.job || p.job.perf < 0.35) && a >= 16 && !(p.edu.enrolled && !p.edu.enrolled.paused && LU.EDU_PROGRAMS[p.edu.enrolled.type].school) && !p.retired ? LU.Career.currentOffers(p).slice(0, 3) : [];
     return `<section class="sheet"><h2>올해의 초점</h2>
       <p class="small muted">${a < 1 ? '아기' : a < 6 ? '유아' : a < 12 ? '어린이' : a < 18 ? '청소년' : a < 30 ? '청년' : a < 60 ? '성인' : '노년'}, ${esc(p.city)}, ${esc(c.name)}</p>
       <p style="margin-top:var(--space-xs)">${stageText(p)} ${situation(p)}</p>
-      ${opts.length ? `<div class="focus-options" role="group" aria-label="생활 방침">${opts.map(k => `<button type="button" class="focus-opt" data-action="focus-pick" data-k="${k}" aria-pressed="${p.focus === k}"><b>${LU.FOCUS[k].name}</b>${esc(LU.FOCUS[k].desc)}</button>`).join('')}</div>` : ''}
+      ${opts.length ? `<div class="focus-options" role="group" aria-label="생활 방침">${opts.map(k => `<button type="button" class="focus-opt" data-action="focus-pick" data-k="${k}" aria-pressed="${p.focus === k}"><b>${LU.FOCUS[k].name}${rec.includes(k) ? ' <span class="tag acc">추천</span>' : ''}</b>${esc(LU.FOCUS[k].desc)}</button>`).join('')}</div>` : ''}
       ${p.focus === 'selfdev' ? `<label class="small" style="margin-top:var(--space-sm)">훈련할 능력 <select data-change="trainstat">${LU.STATS.filter(s => s.key !== 'luck').map(s => `<option value="${s.key}" ${p.trainStat === s.key ? 'selected' : ''}>${s.name}</option>`).join('')}</select></label>` : ''}
       ${offers.length ? `<div class="offers"><h4>당신에게 맞는 일자리</h4>${offers.map(id => offerRow(id)).join('')}<div class="row" style="margin-top:var(--space-xs)">${UI.btn('다른 일자리 알아보기', 'more-offers')}${UI.btn('일 화면에서 자세히', 'goto-g', { g: 'work' }, 'btn--quiet')}</div></div>` : ''}
     </section>`;
@@ -176,14 +177,29 @@
       const hist = p.jobHist.slice().reverse().map(h => `<div class="list-item">${LU.jobName(h.id)}, ${LU.JOB_LEVELS[h.topLevel]}, <span class="mono">${Math.round((h.end - h.start) / 12)}</span>년 <span class="muted">(${esc(h.reason)}, ${LU.fmtDate(h.end)})</span></div>`).join('') || '<p class="empty">아직 경력이 없다.</p>';
       return `<div class="grid2">
         <section class="sheet"><h2>지금 하는 일</h2>${cur}</section>
-        <section class="sheet"><h2>당신에게 맞는 일자리 <span class="muted">능력, 학력, 전공, 경력, 성격으로 고른 제안</span></h2>
+        <section class="sheet"><h2>당신에게 맞는 일자리</h2><p class="sheet-sub">능력, 학력, 전공, 경력, 성격으로 고른 제안</p>
           ${a < 15 ? '<p class="empty">열다섯 살부터 일자리를 구할 수 있다.</p>' : offers.length ? offers.map(offerRow).join('') : '<p class="empty">지금 조건으로 갈 수 있는 일자리가 없다. 공부를 더 하거나 능력을 키우자.</p>'}
           ${a >= 15 ? `<div class="row" style="margin-top:var(--space-sm)">${UI.btn('다른 일자리 알아보기', 'more-offers')}<span class="small muted">행동력 1, 제안은 해마다 바뀐다</span></div>` : ''}
           ${special.length ? `<h4>다른 길</h4>${special.join('')}` : ''}
         </section></div>
+        ${allJobs(p)}
         <section class="sheet" style="margin-top:var(--space-lg)"><h2>경력</h2>${hist}</section>`;
     },
   });
+  const allJobs = (p) => {
+    const cat = UI.sub.jobCat || 'all', only = UI.sub.jobOnly || '1';
+    const rows = LU.JOBS.filter(j => cat === 'all' || j.cat === cat).map(j => {
+      const el = LU.Career.eligible(p, j);
+      if (only === '1' && !el.ok) return '';
+      const sal = j.salary ? j.salary * 1000 * Math.pow(C().gdpc / 60000, 0.85) : 0;
+      return `<tr><td>${j.name}${j.newJob ? ' <span class="tag good">신직업</span>' : ''}<br><span class="muted">${LU.JOB_CATS[j.cat]}</span></td><td class="mono">${j.salary ? LU.fmtMoney(sal) : '성과에 따라'}</td><td>${el.ok ? `합격 가능성 ${pct(LU.Career.applyChance(p, j))}` : `<span class="muted">${esc(el.why.slice(0, 3).join(', '))}</span>`}</td><td>${el.ok ? UI.btn('지원', 'apply', { id: j.id }) : ''}</td></tr>`;
+    }).join('');
+    const pill = (k, v, n, cur) => `<button type="button" class="${cur === v ? 'on' : ''}" data-action="sub" data-k="${k}" data-v="${v}">${n}</button>`;
+    return `<section class="sheet" style="margin-top:var(--space-lg)"><h2>모든 직업 <span class="muted">${LU.JOBS.length}개</span></h2>
+      <div class="pill-tabs">${pill('jobCat', 'all', '전체', cat)}${Object.entries(LU.JOB_CATS).map(([k, n]) => pill('jobCat', k, n, cat)).join('')}</div>
+      <div class="pill-tabs">${pill('jobOnly', '1', '지원 가능한 직업만', only)}${pill('jobOnly', '0', '조건이 안 되는 직업도 보기', only)}</div>
+      <div class="scroll"><table class="tbl"><thead><tr><th>직업</th><th>초봉(연)</th><th>자격</th><th></th></tr></thead><tbody>${rows || '<tr><td colspan="4" class="empty">조건에 맞는 직업이 없다.</td></tr>'}</tbody></table></div></section>`;
+  };
   UI.on('tab-company', () => { UI.tab = 'company'; UI.render(); });
   UI.on('goto-country', () => UI.goto('world', 'country'));
 })();
