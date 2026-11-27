@@ -113,7 +113,8 @@
     }
     // cash out companies to heirs on heir continuation; mark others
     const rec = Life.record(G, ev);
-    const arch = LU.getArchive(); arch.unshift(rec); if (arch.length > 50) arch.length = 50; LU.store.set(LU.ARCHIVE_KEY, arch);
+    const arch = LU.getArchive(); arch.unshift(rec); if (arch.length > 40) arch.length = 40;
+    while (!LU.store.set(LU.ARCHIVE_KEY, arch) && arch.length > 1) arch.pop(); // drop oldest lives if storage is full
     const meta = LU.getMeta(); meta.lives++; meta.totalYears += P.deathAge; meta.bestScore = Math.max(meta.bestScore, ev.score); LU.setMeta(meta);
     G.lastRecord = rec;
     if (LU.settings.autosave) LU.save();

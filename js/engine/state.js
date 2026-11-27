@@ -29,7 +29,7 @@
     const baseStab = { democracy: 70, authoritarian: 55, monarchy: 62, military: 38, transitional: 35 }[regime];
     const c = {
       id: d.id, name: d.name, names: d.names, cities: d.cities.slice(), lang: d.lang,
-      pop: popAt(d, year), gdpc: gdpAt(d, year), trend: d.growth, regime,
+      pop: popAt(d, year), gdpc: gdpAt(d, year), trend: d.growth, histG: (Math.pow(d.gdp2020 / d.gdp1950, 1 / 70) - 1) * 100, regime,
       stability: clamp(baseStab + R.gauss(0, 8), 15, 95), military: clamp(d.mil + R.gauss(0, 4), 5, 100),
       edu: clamp(d.edu - Math.max(0, 2020 - year) * 0.25 + R.gauss(0, 3), 10, 100),
       science: clamp(d.sci - Math.max(0, 2020 - year) * 0.2 + R.gauss(0, 3), 10, 100),

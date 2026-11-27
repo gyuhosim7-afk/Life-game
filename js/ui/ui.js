@@ -26,12 +26,22 @@
     setTimeout(() => t.remove(), kind === 'ach' ? 4200 : 3200);
     while ($('#toasts').children.length > 5) $('#toasts').firstChild.remove();
   };
+  UI._achQ = [];
   UI.achToast = (x) => {
-    const t = document.createElement('div');
-    t.className = 'toast ach';
-    t.innerHTML = `🏆 <b>업적 달성</b> · <span class="gr-${x.grade}">${LU.ACH_GRADES[x.grade].name}</span><br>${esc(x.name)} <span class="muted small">— ${esc(x.desc)}</span>`;
-    $('#toasts').appendChild(t);
-    setTimeout(() => t.remove(), 4500);
+    UI._achQ.push(x);
+    if (UI._achT) return;
+    UI._achT = setTimeout(() => {
+      const q = UI._achQ; UI._achQ = []; UI._achT = null;
+      const t = document.createElement('div');
+      t.className = 'toast ach';
+      if (q.length <= 2) {
+        q.forEach(a => { const e = t.cloneNode(); e.innerHTML = `🏆 <b>업적 달성</b> · <span class="gr-${a.grade}">${LU.ACH_GRADES[a.grade].name}</span><br>${esc(a.name)} <span class="muted small">— ${esc(a.desc)}</span>`; $('#toasts').appendChild(e); setTimeout(() => e.remove(), 4500); });
+      } else {
+        t.innerHTML = `🏆 <b>업적 ${q.length}개 달성</b><br>${q.slice(0, 6).map(a => `<span class="gr-${a.grade}">${esc(a.name)}</span>`).join(', ')}${q.length > 6 ? ` 외 ${q.length - 6}개` : ''}`;
+        $('#toasts').appendChild(t); setTimeout(() => t.remove(), 5000);
+      }
+      while ($('#toasts').children.length > 4) $('#toasts').firstChild.remove();
+    }, 120);
   };
 
   // ---------- header / nav / side ----------

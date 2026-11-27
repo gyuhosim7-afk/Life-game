@@ -213,11 +213,11 @@
     if (!G.pending.tc) G.pending.tc = { title: evalText(ev.title, c), text: evalText(ev.text, c) };
     const tc = G.pending.tc;
     const choices = (ev.choices || []).map((ch2, i) => {
-      let ok = true, why = '';
-      if (ch2.req) { try { ok = !!ch2.req(c); } catch (e) { ok = false; } why = ch2.reqText || '조건 미충족'; }
-      if (ok && ch2.trait) { ok = (P => LU.getStat(P, ch2.trait[0]) >= ch2.trait[1])(G.P); why = `${LU.statName(ch2.trait[0])} ${ch2.trait[1]} 이상`; }
+      let ok = true, why = '', reqOk = true;
+      if (ch2.req) { try { ok = reqOk = !!ch2.req(c); } catch (e) { ok = reqOk = false; } why = ch2.reqText || '조건 미충족'; }
+      if (ok && ch2.trait) { ok = LU.getStat(G.P, ch2.trait[0]) >= ch2.trait[1]; why = `성격: ${LU.statName(ch2.trait[0])} ${ch2.trait[1]} 이상`; }
       if (ok && ch2.cost) { const m = evalText(ch2.cost, c); if (LU.Fin.liquid(G.P) < m) { ok = false; why = `${LU.fmtMoney(m)} 필요`; } }
-      const hidden = !ok && ch2.hideIfLocked;
+      const hidden = !reqOk && ch2.hideIfLocked;
       let odds = null;
       if (ch2.check) { const k = evalText(ch2.check, c); odds = LU.chanceOf(G.P, k.stats, k.diff, k.luck); }
       if (ch2.oddsF) { try { odds = clamp(ch2.oddsF(c), 0, 1); } catch (e) { odds = null; } }

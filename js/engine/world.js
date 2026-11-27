@@ -197,8 +197,9 @@
     const G = LU.G, W = G.world, e = W.eco;
     const isPC = c.id === playerCountry();
     // economy
-    const conv = c.gdpc < 30000 ? Math.log(30000 / c.gdpc) * 0.25 : 0;
-    let g = c.trend * 0.55 + conv + (e.growth - 2.6) * 0.8 + (c.stability - 55) * 0.03 + R.gauss(0, 1.3);
+    const hist = year < 2020 && c.histG !== undefined;
+    const conv = !hist && c.gdpc < 30000 ? Math.log(30000 / c.gdpc) * 0.25 : 0;
+    let g = (hist ? c.histG * 0.85 : c.trend * 0.55) + conv + (e.growth - 2.6) * 0.8 + (c.stability - 55) * 0.03 + R.gauss(0, 1.3);
     if (c.atWar.length) g -= 3.5;
     if (c.sanctions > 0) { g -= c.sanctions * 0.05; c.sanctions = Math.max(0, c.sanctions - 10); }
     if (c.regime === 'military') g -= 1.2;

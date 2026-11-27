@@ -45,6 +45,7 @@ const fs = require('fs');
   let round = 0, dead = false;
   while (round++ < 160) {
     if (await page.$('#page-screen:not(.hidden)')) { dead = true; break; }
+    await resolveEvents();
     // occasionally take actions through the UI
     const a = await page.evaluate(() => LU.Player.ageY(LU.G.P));
     if (round % 7 === 0 && a >= 19) {
@@ -54,7 +55,7 @@ const fs = require('fs');
     }
     if (round % 11 === 0 && a >= 16) { await page.click('#nav [data-tab="rels"]'); const b = await page.$('[data-action="rel"]'); if (b) await b.click(); }
     if (round === 5 || round === 40) {
-      for (const t of tabs) { await page.click(`#nav [data-tab="${t}"]`); await page.waitForTimeout(30); if (round === 40) await page.screenshot({ path: path.join(out, `tab-${t}.png`), fullPage: false }); }
+      for (const t of tabs) { await resolveEvents(); await page.click(`#nav [data-tab="${t}"]`); await page.waitForTimeout(30); if (round === 40) await page.screenshot({ path: path.join(out, `tab-${t}.png`), fullPage: false }); }
       await page.click('#nav [data-tab="life"]');
     }
     await page.click('[data-adv="120"]');
