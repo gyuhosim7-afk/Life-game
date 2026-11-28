@@ -90,7 +90,7 @@
     const go = () => { LU.G = null; LU.Game.newLife({ name: name || null, gender: gender || null, year: year && year >= 1940 && year <= 2040 ? year : null, country }); Pages.birth(); };
     if (LU.hasSave()) UI.ask('진행 중인 인생이 있습니다. 새 인생을 시작하면 현재 저장이 덮어써집니다. 계속할까요?', go); else go();
   });
-  UI.on('start-life', () => { LU.save(); UI.startGame(); UI.toast('인생이 시작되었다. 아래의 시간 진행 버튼으로 시간을 흘려보내자.'); });
+  UI.on('start-life', () => { LU.save(); UI.startGame(); UI.toast('인생이 시작되었다. 위쪽의 시간 진행 버튼으로 시간을 흘려보내자.'); });
   UI.on('title-continue', () => { const G = LU.load(); if (!G) { UI.toast('저장된 인생이 없습니다.', 'bad'); return; } if (G.status !== 'alive') { Pages.death(); return; } UI.startGame(); });
   UI.on('title-archive', () => Pages.archive());
   UI.on('title-settings', () => { if (LU.load()) { UI.startGame(); UI.tab = 'settings'; UI.render(); } else UI.toast('설정은 게임 화면에서 변경할 수 있습니다. 먼저 인생을 시작하세요.'); });

@@ -56,12 +56,7 @@
   <!-- Game -->
   <section id="game-screen" class="hidden">
     <header class="topbar" id="topbar"></header>
-    <div class="layout">
-      <nav class="nav" id="nav"></nav>
-      <main class="main" id="main"></main>
-      <aside class="side" id="side"></aside>
-    </div>
-    <footer class="timebar" id="timebar">
+    <div class="timebar" id="timebar">
       <span class="date" id="tb-date"></span>
       <button class="btn sm" data-adv="1">1개월</button>
       <button class="btn sm" data-adv="6">6개월</button>
@@ -72,7 +67,12 @@
       <button class="btn sm" data-action="adv-auto" id="btn-auto">자동 진행</button>
       <button class="btn sm danger hidden" data-action="adv-stop" id="btn-stop">중단</button>
       <span class="running" id="tb-running"></span>
-    </footer>
+    </div>
+    <div class="layout">
+      <nav class="nav" id="nav"></nav>
+      <main class="main" id="main"></main>
+      <aside class="side" id="side"></aside>
+    </div>
   </section>
 
   <div id="modal-root"></div>
