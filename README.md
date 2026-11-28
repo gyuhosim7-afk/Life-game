@@ -1,6 +1,9 @@
 # 인생 우주 (LIFE UNIVERSE)
 
-한 번뿐인 인생 시뮬레이션. 온라인 버전: https://claude.ai/artifact/PuDdf7Rz56tNbfRzuPfxir
+한 번뿐인 인생 시뮬레이션.
+
+- 웹사이트: https://gyuhosim7-afk.github.io/Life-game/
+- 함께 나눈 삶(공유 기능이 켜진 버전): https://claude.ai/artifact/PuDdf7Rz56tNbfRzuPfxir
 
 출생부터 사망까지, **한 사람의 인생과 세계의 역사가 동시에 흘러가는** 초고도 자유도 인생 시뮬레이션 게임입니다.
 설치나 빌드가 필요 없습니다. `index.html`을 브라우저로 열면 바로 플레이할 수 있습니다.
@@ -89,7 +92,7 @@ tests/                헤드리스 시뮬레이션, 이벤트 전수 검사, 브
 ## 웹 배포와 검색 노출
 
 1. **온라인 버전**: `node scripts/build-artifact.js`로 `dist-artifact/`를 만들고 claude.ai 페이지로 올린다. 다른 사람이 글을 올리려면 페이지의 공유 메뉴에서 일반 접근을 `Contributor`(참여)로 둔다.
-2. **검색에 나오는 사이트**: 저장소 Settings → Pages → Source를 `GitHub Actions`로 두면 main에 푸시할 때마다 `pages.yml`이 사이트, `robots.txt`, `sitemap.xml`, canonical·og 태그를 만든다.
+2. **검색에 나오는 사이트**: 지금은 Pages가 이 브랜치를 그대로 내보낸다(`robots.txt`, `sitemap.xml`, canonical·og 태그가 저장소에 들어 있다). Source를 `GitHub Actions`로 바꾸면 main에 푸시할 때 `pages.yml`이 이 값들을 주소에 맞게 다시 만든다.
 3. **이름 있는 주소**: 도메인(예: `lifeuniverse.life`)을 산 뒤 DNS를 GitHub Pages로 연결하고, 저장소 변수 `SITE_DOMAIN`에 도메인을 넣으면 CNAME이 자동으로 생긴다.
 4. Google Search Console과 네이버 서치어드바이저에 사이트를 등록하고 `sitemap.xml`을 제출한다.
 

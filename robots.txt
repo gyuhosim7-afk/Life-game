@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://gyuhosim7-afk.github.io/Life-game/sitemap.xml

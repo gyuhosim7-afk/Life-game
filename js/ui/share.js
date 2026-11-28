@@ -4,6 +4,7 @@
   'use strict';
   const LU = window.LU, UI = LU.UI;
   const esc = LU.escape, $ = UI.$;
+  LU.SHARE_URL = 'https://claude.ai/artifact/PuDdf7Rz56tNbfRzuPfxir';
   const S = LU.Share = { db: null, uid: null, ready: false, posts: [], mine: null, myRemember: {}, counts: {}, state: 'loading', canWrite: true };
 
   const keyOf = (uid, t) => `${uid.slice(0, 12)}-${t}`;
@@ -74,7 +75,7 @@
       <div class="row life-card__acts"><button type="button" class="btn sm ${mine ? 'active' : ''}" data-action="share-remember" data-k="${esc(p.key)}" ${S.uid ? '' : 'disabled'}>기억해요</button><span class="small muted">${n ? `${n}명이 이 삶을 기억한다` : '아직 기억한 사람이 없다'}</span><button type="button" class="btn sm right" data-action="share-report" data-k="${esc(p.key)}" ${S.uid ? '' : 'disabled'}>신고</button></div></article>`;
   };
   S.feedHtml = (limit = 9) => {
-    if (S.state === 'offline') return '<p class="empty">함께 나눈 삶은 온라인 버전에서 볼 수 있다. 이 파일을 직접 연 경우에는 끝난 인생 기록을 글로 복사해 나눌 수 있다.</p>';
+    if (S.state === 'offline') return `<p class="empty">다른 사람들이 나눈 삶과 기억해요는 <a href="${LU.SHARE_URL}" target="_blank" rel="noopener">함께 나눈 삶 페이지</a>에서 볼 수 있다. 이곳에서 끝낸 인생은 "기록을 글로 복사"로 나눌 수 있다.</p>`;
     if (S.state === 'loading') return '<p class="empty">나눈 삶을 불러오는 중이다.</p>';
     if (S.state === 'slow') return '<p class="empty">나눈 삶을 아직 불러오지 못했다. 연결을 확인하자.</p>';
     if (S.state === 'error') return '<p class="empty">나눈 삶을 불러오지 못했다.</p>';
