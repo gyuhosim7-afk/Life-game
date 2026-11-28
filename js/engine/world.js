@@ -32,61 +32,99 @@
     return I.size * 1e9 / 12 * tf * eco * World.wealthIdx();
   };
 
+  // Valuation: net cash plus the larger of an earnings value (P/E) and a revenue value.
+  // Growth and margin raise the multiples; a business that makes no money is worth little more than its cash.
   World.valueCompany = (co) => {
     const I = LU.INDUSTRIES[co.industry];
-    const g = clamp(co.growth || 0, -0.05, 0.08);
-    const mult = clamp(1.2 + g * 12 * 6 + I.margin * 10 + (co.tech / 100), 0.4, 30);
-    co.valuation = Math.max(1e4, Math.max(0, co.cash - co.debt) + Math.max(0, co.revenue * 12) * mult + co.employees * 2000);
+    const gA = clamp(co.growth || 0, -0.05, 0.08) * 12;
+    if (co.profitAvg == null) co.profitAvg = co.profit || 0;
+    const pe = clamp(12 + gA * 30 + I.margin * 25 + co.tech / 40, 4, 45);
+    // small private businesses sell for far lower multiples than large listed companies
+    const liq = clamp(0.35 + Math.log10(1 + Math.max(0, co.revenue * 12) / 1e6) * 0.22 + (co.public ? 0.15 : 0), 0.35, 1);
+    const earn = Math.max(0, co.profitAvg * 12) * pe * liq;
+    const revV = Math.max(0, co.revenue * 12) * clamp(0.25 + gA * 3 + I.margin * 2, 0.15, 10) * liq;
+    co.valuation = Math.max(1e3, Math.max(0, co.cash - co.debt) + Math.max(earn, revV));
     return co.valuation;
   };
+
+  World.prodFactor = (C) => clamp(Math.pow(Math.max(200, C.gdpc) / 30000, 0.6), 0.1, 1.7);
+  World.wage = (C) => 55000 * World.prodFactor(C);
 
   World.tickCompany = (co) => {
     if (co.status !== 'active') return;
     const W = LU.G.world; const I = LU.INDUSTRIES[co.industry];
     const C = W.countries[co.country] || W.countries.US;
     const size = World.industrySize(co.industry) * (1 + co.overseas.length * 0.25);
-    const rpe = 180000 * (1 + co.tech / 120);
+    // labour productivity and wages follow the country's income level
+    const pf = World.prodFactor(C);
+    const rpe = 180000 * pf * (1 + co.tech / 120);
     const target = size * co.share;
-    const capacity = clamp(co.employees * rpe / 12 / Math.max(1, target), 0, 1);
+    // demand: market share x reputation x how well the product fits the market
+    const fit = co.fit ?? 1;
+    const demand = target * (0.7 + co.reputation / 170) * fit;
+    const production = co.employees * rpe / 12 * (0.7 + co.efficiency / 220);
+    const capacity = clamp(production / Math.max(1, demand), 0, 1);
     const prevRev = co.revenue;
-    co.revenue = target * (0.4 + 0.6 * capacity) * (0.7 + co.reputation / 170);
-    const wage = 30000 + 0.8 * C.gdpc;
+    co.revenue = Math.min(demand, production); co.demand = demand; co.production = production;
+    const wage = World.wage(C);
     const payroll = co.employees * wage / 12;
-    const gross = co.revenue * (I.margin + 0.35) * (co.efficiency / 65);
+    // gross margin = industry margin + 25%, scaled by management efficiency (65 = normal)
+    const gross = co.revenue * (I.margin + 0.25) * (0.75 + co.efficiency / 260);
+    const overhead = co.player ? 300 + C.gdpc * 0.02 + co.employees * wage * 0.12 / 12 : 0;
     const rdSpend = co.revenue * co.rd + (co.rdBudget || 0);
     const mktSpend = co.revenue * co.mkt + (co.mktBudget || 0);
-    const interest = co.debt * 0.06 / 12;
-    co.profit = gross - payroll - rdSpend - mktSpend - interest;
+    const interest = co.debt * 0.07 / 12;
+    co.profit = gross - payroll - overhead - rdSpend - mktSpend - interest;
+    co.profitAvg = (co.profitAvg ?? co.profit) * 0.85 + co.profit * 0.15;
     co.cash += co.profit;
     // technology
     const wt = W.tech[I.tech] || 10;
     co.research += rdSpend;
     const pull = co.tech < wt ? (wt - co.tech) * 0.004 : co.tech > wt * 1.25 ? -(co.tech - wt * 1.25) * 0.02 : 0;
-    co.tech = clamp(co.tech + 0.005 + 0.35 * Math.log10(1 + rdSpend / 1e4) * (1 - co.tech / 170) + (co.player ? 0.25 * (co.founderSkill || 30) / 100 : 0) + pull, 0, 150);
-    // market share dynamics: quality relative to the world's state of the art, size, reputation, marketing
+    co.tech = clamp(co.tech + 0.005 + 0.35 * Math.log10(1 + rdSpend / 1e4) * (1 - co.tech / 170) + (co.player ? 0.12 * (co.founderSkill || 30) / 100 : 0) + pull, 0, 150);
+    // market share: only companies better than the state of the art, or that market well, gain share; small ones are volatile
     const relW = co.tech / Math.max(8, wt);
-    const small = co.share < 2e-3 ? 1 : co.share < 0.02 ? 0.5 : 0.15;
-    let gr = 0.03 * small * (relW - 0.5) + 0.004 * (co.reputation - 50) / 50 + Math.min(0.03, mktSpend / (co.revenue + 5e4) * 0.06) + W.eco.cycle * 0.003 + R.gauss(0, 0.004);
+    const small = co.share < 2e-4 ? 1 : co.share < 0.01 ? 0.6 : 0.25;
+    let gr = 0.018 * small * (relW - 1) + 0.006 * (co.reputation - 55) / 45 + Math.min(0.015, mktSpend / (co.revenue + 5e4) * 0.04) + W.eco.cycle * 0.004 + R.gauss(0, 0.004 + 0.02 * small);
     if (co.share > 0.12) gr -= (co.share - 0.12) * 0.06;
     co.capacity = capacity;
     if (capacity < 0.85) gr = Math.min(gr, 0.002);
-    co.share = clamp(co.share * (1 + gr), 1e-9, 0.55);
+    co.share = clamp(co.share * (1 + gr), 1e-10, 0.55);
+    if (co.fit != null) co.fit = clamp(co.fit * Math.exp(R.gauss(-0.002, 0.04)), 0.15, 4);
     co.growth = prevRev > 0 ? clamp((co.revenue - prevRev) / prevRev, -0.3, 0.3) * 0.3 + (co.growth || 0) * 0.7 : 0;
-    co.reputation = clamp(co.reputation + R.gauss(0, 0.4) + (co.profit > 0 ? 0.02 : -0.03), 0, 100);
+    co.reputation = clamp(co.reputation + R.gauss(0, 0.4) + (co.profit > 0 ? 0.02 : -0.04), 0, 100);
     // NPC management
     if (!co.player) {
       const needed = target / (rpe / 12);
       co.employees = Math.max(5, Math.round(co.employees + (needed - co.employees) * 0.04));
       if (co.cash < -Math.max(1e6, co.valuation * 0.3)) { World.bankrupt(co); return; }
     } else {
-      if (co.cash < 0) { co.debt += -co.cash; co.cash = 0; }
-      else if (co.debt > 0 && co.cash > Math.max(co.revenue, 1e4) * 3) { const pay = Math.min(co.debt, co.cash - Math.max(co.revenue, 1e4) * 2); co.debt -= pay; co.cash -= pay; }
+      // losses are covered by borrowing until the bank stops lending
+      if (co.cash < 0) {
+        co.debt += -co.cash; co.cash = 0;
+        const credit = Math.max(co.revenue * 12 * 0.5, co.valuation * 0.5, (co.capital || 0) * 1.5, C.gdpc * 0.5);
+        co.distress = (co.debt > credit) ? (co.distress || 0) + 1 : Math.max(0, (co.distress || 0) - 1);
+        if (co.distress >= 6) { World.valueCompany(co); World.bankrupt(co, '부채 상환 불능'); return; }
+      } else {
+        co.distress = Math.max(0, (co.distress || 0) - 1);
+        if (co.debt > 0 && co.cash > Math.max(co.revenue, 1e4) * 3) { const pay = Math.min(co.debt, co.cash - Math.max(co.revenue, 1e4) * 2); co.debt -= pay; co.cash -= pay; }
+      }
     }
     World.valueCompany(co);
   };
 
   World.bankrupt = (co, reason = '자금난') => {
     co.status = 'bankrupt'; co.endT = LU.G.T;
+    if (co.player && LU.G.P) {
+      const P = LU.G.P;
+      P.flags.bizFail = LU.G.T; P.counts.bizFails = (P.counts.bizFails || 0) + 1;
+      P.companies = P.companies.filter(id => id !== co.id);
+      // the founder's personal guarantee covers part of the remaining debt
+      const guarantee = Math.min(co.debt * 0.3, Math.max(0, LU.Fin.liquid(P)));
+      if (guarantee > 0) LU.Fin.spend(P, guarantee);
+      LU.tl(`${co.name}이(가) 파산했다. 개인 보증으로 ${LU.fmtMoney(guarantee)}을 갚았다.`, 'business');
+      if (P.job && ['entrepreneur', 'startupFounder', 'ceo'].includes(P.job.id) && !LU.Biz.mainCompany(P)) LU.Career.leaveJob(P, '회사 파산');
+    }
     news(`${co.name}, ${reason}으로 파산 신청`, 'business', co.player);
     LU.hist(`${co.name} 파산`, 'business', co.player);
     if (LU.G.P) {

@@ -46,9 +46,9 @@
   a('lottery_small', '소소한 행운', '복권 하위 등수에 당첨되었다.', 'bronze', (P) => (P.counts.lotteryWins || 0) >= 1);
   a('inheritance', '거대한 유산', '거액의 유산을 상속받았다.', 'platinum', null);
   a('heir', '선택받은 후계자', '억만장자의 후계자로 지명되었다.', 'legend', null);
-  a('donor', '기부왕', '누적 $1M 이상 기부', 'gold', (P) => (P.counts.donated || 0) >= 1e6);
-  a('philanthropist', '위대한 자선가', '누적 $1B 이상 기부', 'legend', (P) => (P.counts.donated || 0) >= 1e9);
-  a('investor_win', '투자의 귀재', '주식·펀드 평가액 $1M 이상', 'gold', (P) => LU.Fin.fundValue(P) + LU.Fin.stocksValue(P) >= 1e6);
+  a('donor', '기부왕', '누적 13억 5천만 원 이상 기부', 'gold', (P) => (P.counts.donated || 0) >= 1e6);
+  a('philanthropist', '위대한 자선가', '누적 1조 3,500억 원 이상 기부', 'legend', (P) => (P.counts.donated || 0) >= 1e9);
+  a('investor_win', '투자의 귀재', '주식·펀드 평가액 13억 5천만 원 이상', 'gold', (P) => LU.Fin.fundValue(P) + LU.Fin.stocksValue(P) >= 1e6);
   // --- 나이 ---
   [10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120].forEach(y => a('age' + y, `${y}세`, `${y}세까지 살았다.`, y >= 110 ? 'legend' : y >= 100 ? 'platinum' : y >= 90 ? 'gold' : y >= 70 ? 'silver' : 'bronze', (P) => age(P) >= y));
   a('healthy90', '건강한 노년', '90세에 신체 건강 60 이상', 'platinum', (P) => age(P) >= 90 && P.hp.body >= 60);
@@ -112,7 +112,7 @@
   a('ipo', '상장 기업 오너', '기업 공개(IPO) 성공', 'gold', null);
   a('acquirer', '인수합병의 귀재', '다른 기업 인수', 'gold', (P) => (P.counts.acquired || 0) >= 1);
   a('exit', '성공적인 엑시트', '기업 매각', 'gold', (P) => (P.counts.exits || 0) >= 1);
-  a('biz_fail_comeback', '사업 실패 후 재기', '사업에 실패한 후 다시 창업해 기업가치 $10M 달성', 'platinum', (P) => (P.counts.bizFails || 0) >= 1 && LU.Biz.list(P).some(c => c.status === 'active' && c.valuation >= 1e7));
+  a('biz_fail_comeback', '사업 실패 후 재기', '사업에 실패한 후 다시 창업해 기업가치 135억 원 달성', 'platinum', (P) => (P.counts.bizFails || 0) >= 1 && LU.Biz.list(P).some(c => c.status === 'active' && c.valuation >= 1e7));
   a('hit_product', '히트 상품', '품질 90 이상 제품 출시', 'gold', (P) => (P.counts.hitProducts || 0) >= 1);
   a('employer1000', '천 명의 고용주', '직원 1,000명 이상', 'gold', (P) => LU.Biz.list(P).some(c => c.status === 'active' && c.employees >= 1000));
   a('econ_legend', '경제사의 전설', '역사상 기록될 경제적 성공', 'legend', null);

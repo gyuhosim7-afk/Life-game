@@ -255,8 +255,12 @@
     P.ap -= 3;
     const I = LU.INDUSTRIES[industry];
     const skill = LU.statAvg(P, I.stats);
-    const co = LU.newCompany(industry, P.country, { name: name || undefined, player: true, cash: capital, employees: R.int(1, 4), tech: clamp((W.tech[I.tech] || 20) * (0.5 + skill / 120), 1, 120), share: 2e-7 * (capital / 1e4), reputation: 30 + P.s.reputation * 0.2, public: false, founder: 'player', T: G.T });
-    co.rd = 0; co.mkt = 0; co.rdBudget = 0; co.mktBudget = 0; co.founderSkill = skill;
+    // initial demand is about a third of the capital per month; how well the idea fits the market is luck plus skill
+    const fit = clamp(Math.exp(R.gauss(-0.1 + (skill - 50) / 170, 0.6)), 0.2, 3.5);
+    const size = LU.World.industrySize(industry);
+    const co = LU.newCompany(industry, P.country, { name: name || undefined, player: true, cash: capital, employees: R.int(1, 3), tech: clamp((W.tech[I.tech] || 20) * (0.55 + skill / 140), 1, 120), share: capital * 0.35 / Math.max(1, size * 0.9), reputation: 35 + P.s.reputation * 0.15, public: false, founder: 'player', T: G.T });
+    co.rd = 0; co.mkt = 0; co.rdBudget = 0; co.mktBudget = 0; co.founderSkill = skill; co.fit = fit; co.capital = capital; co.efficiency = clamp(40 + LU.statAvg(P, ['mgmt', 'orgMgmt', 'decide']) * 0.4, 20, 80);
+    LU.World.valueCompany(co);
     W.companies.push(co); P.companies.push(co.id);
     const tech = ['it', 'ai', 'semi', 'bio', 'space', 'robot', 'game', 'energy'].includes(industry);
     if (!P.job || !['entrepreneur', 'startupFounder', 'ceo'].includes(P.job.id)) LU.Career.startJob(P, tech ? 'startupFounder' : 'entrepreneur', { employer: co.name, noColleagues: true });
@@ -272,7 +276,7 @@
     for (const co of Biz.list(P)) {
       if (!co.player || co.status !== 'active') continue;
       co.founderSkill = LU.statAvg(P, LU.INDUSTRIES[co.industry].stats.concat(['mgmt', 'lead']));
-      co.efficiency = LU.clamp(co.efficiency + ((40 + LU.statAvg(P, ['mgmt', 'orgMgmt', 'decide']) * 0.6) - co.efficiency) * 0.02, 10, 100);
+      co.efficiency = LU.clamp(co.efficiency + ((40 + LU.statAvg(P, ['mgmt', 'orgMgmt', 'decide']) * 0.45) - co.efficiency) * 0.02, 10, 100);
       // founder compensation & dividends
       if (co.cash > 0 && co.revenue > 0) {
         const pay = Math.min(co.revenue * 0.03, C.gdpc * 25 / 12, co.cash * 0.05) * (co.ownerPct / 100 * 0.5 + 0.5);
@@ -290,7 +294,7 @@
   Biz.act = (P, co, action, arg) => {
     const G = LU.G, W = G.world, C = country(P);
     if (!co || !co.player || co.status !== 'active') return { ok: false, msg: '운영 중인 기업이 아닙니다.' };
-    const wage = 30000 + 0.8 * (W.countries[co.country] || C).gdpc;
+    const wage = LU.World.wage(W.countries[co.country] || C);
     let msg;
     switch (action) {
       case 'hire': { const n = arg || Math.max(1, Math.round(co.employees * 0.2)); const cost = n * wage * 0.08; if (co.cash < cost) return { ok: false, msg: '기업 현금 부족' }; co.cash -= cost; co.employees += n; msg = `직원 ${n}명을 채용했다.`; if (R.chance(0.2)) Rel.meet(P, 'coworker', { origin: co.name }); break; }
@@ -317,8 +321,9 @@
         const names = ['프로', '맥스', '원', '에어', '퀀텀', '넥스트', '제로', '플러스', '울트라', '라이트'];
         const pname = `${co.name.split(' ')[0]} ${R.pick(names)} ${co.products.length + 1}`;
         co.products.push({ name: pname, quality: Math.round(q), T: G.T });
-        const mult = q > 70 ? R.float(1.6, 3.5) : q > 45 ? R.float(1.1, 1.8) : R.float(0.85, 1.1);
-        co.share *= mult; co.reputation = clamp(co.reputation + (q - 50) / 5, 0, 100);
+        const mult = clamp(1 + (q - 60) / 90 + R.gauss(0, 0.12), 0.7, q > 95 ? 2.2 : 1.6);
+        co.share *= mult; co.reputation = clamp(co.reputation + (q - 55) / 6, 0, 100);
+        if (co.fit != null) co.fit = clamp(co.fit * clamp(1 + (q - 60) / 250, 0.85, 1.2), 0.15, 3);
         msg = `신제품 '${pname}' 출시! 품질 ${Math.round(q)} — ${q > 70 ? '시장의 열광적인 반응' : q > 45 ? '무난한 반응' : '냉담한 반응'} (점유율 ×${mult.toFixed(2)})`;
         LU.tl(`${co.name} 신제품 '${pname}' 출시 (품질 ${Math.round(q)})`, 'business');
         if (q > 90) { LU.World.addNews(`${co.name}의 '${pname}', 업계 판도를 바꾸다`, 'business', true); P.counts.hitProducts = (P.counts.hitProducts || 0) + 1; }
@@ -333,7 +338,7 @@
       }
       case 'ipo': {
         if (co.public) return { ok: false, msg: '이미 상장된 기업입니다.' };
-        if (co.valuation < 2e8 || co.profit <= 0) return { ok: false, msg: '상장 조건: 기업가치 $200M 이상, 흑자 경영' };
+        if (co.valuation < 2e8 || co.profit <= 0) return { ok: false, msg: '상장 조건: 기업가치 2,700억 원 이상, 흑자 경영' };
         const raised = co.valuation * 0.2; co.public = true; co.cash += raised; co.ownerPct *= 0.8;
         P.fame = clamp(P.fame + 10, 0, 150);
         msg = `${co.name} 증시 상장 성공! ${LU.fmtMoney(raised)} 조달`; LU.tl(`${co.name} 기업 공개(IPO)`, 'business'); LU.hist(`${co.name} 상장 (${LU.fmtMoney(co.valuation)})`, 'business', true); LU.Ach.unlock('ipo');
