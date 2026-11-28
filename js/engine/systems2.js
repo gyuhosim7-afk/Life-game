@@ -241,6 +241,19 @@
 
   // ================= BUSINESS =================
   const Biz = LU.Biz = {};
+  Biz.DEV = {
+    it: ['새 서비스', '개발'], ai: ['새 AI 모델', '개발'], semi: ['새 반도체 칩', '개발'], bio: ['신약', '개발'], energy: ['새 발전 기술', '개발'],
+    space: ['새 로켓', '개발'], robot: ['새 로봇', '개발'], mfg: ['신제품', '개발'], auto: ['새 자동차', '개발'], fin: ['새 금융 상품', '개발'],
+    retail: ['새 매장 브랜드', '개발'], food: ['새 메뉴', '개발'], ent: ['새 작품', '제작'], game: ['새 게임', '개발'], realestate: ['새 건물 단지', '개발'],
+    telecom: ['새 통신 서비스', '개발'], media: ['새 콘텐츠', '제작'], fashion: ['새 컬렉션', '디자인'], agri: ['새 품종', '개발'], edu: ['새 강의', '제작'],
+  };
+  Biz.devName = (co) => (Biz.DEV[co.industry] || ['신제품', '개발'])[0];
+  Biz.devNeed = (co) => Math.max(co.revenue * 2, 3000);
+  Biz.staffPlan = (co) => {
+    const per = (co.production || 0) / Math.max(1, co.employees);
+    const ideal = per > 0 ? Math.max(1, Math.ceil((co.demand || 0) / per)) : co.employees;
+    return { add: Math.max(1, ideal - co.employees), cut: Math.max(0, co.employees - ideal) };
+  };
   Biz.mainCompany = (P) => { const W = LU.G.world; for (const id of P.companies) { const co = W.companies.find(c => c.id === id); if (co && co.status === 'active' && co.player) return co; } return null; };
   Biz.list = (P) => P.companies.map(id => LU.G.world.companies.find(c => c.id === id)).filter(Boolean);
   Biz.minCapital = (P) => country(P).gdpc * 0.25;
@@ -300,9 +313,11 @@
       case 'hire': { const n = arg || Math.max(1, Math.round(co.employees * 0.2)); const cost = n * wage * 0.08; if (co.cash < cost) return { ok: false, msg: '기업 현금 부족' }; co.cash -= cost; co.employees += n; msg = `직원 ${n}명을 채용했다.`; if (R.chance(0.2)) Rel.meet(P, 'coworker', { origin: co.name }); break; }
       case 'fire': { const n = Math.min(co.employees - 1, arg || Math.max(1, Math.round(co.employees * 0.2))); if (n <= 0) return { ok: false, msg: '더 줄일 수 없습니다.' }; co.employees -= n; co.cash -= n * wage * 0.15; co.reputation = clamp(co.reputation - 2, 0, 100); msg = `직원 ${n}명을 감원했다. (퇴직금 지급, 평판 하락)`; break; }
       case 'rd': co.rdBudget = Math.max(0, arg); msg = `월 연구개발 예산을 ${LU.fmtMoney(co.rdBudget)}로 설정했다.`; break;
+      case 'rdLevel': co.rd = clamp(arg, 0, 0.3); co.rdBudget = 0; msg = `${Biz.devName(co)} ${(Biz.DEV[co.industry] || [0, '개발'])[1]}에 매출의 ${Math.round(co.rd * 100)}%를 쓰기로 했다.`; break;
+      case 'mktLevel': co.mkt = clamp(arg, 0, 0.2); co.mktBudget = 0; msg = co.mkt ? `광고에 매출의 ${Math.round(co.mkt * 100)}%를 쓰기로 했다.` : '광고를 멈췄다.'; break;
       case 'mkt': co.mktBudget = Math.max(0, arg); msg = `월 마케팅 예산을 ${LU.fmtMoney(co.mktBudget)}로 설정했다.`; break;
       case 'invest': { const amt = Math.min(arg, P.fin.cash + P.fin.bank); if (amt <= 0) return { ok: false, msg: '투자할 개인 자금이 없습니다.' }; let t = amt; const fc = Math.min(P.fin.cash, t); P.fin.cash -= fc; t -= fc; P.fin.bank -= t; co.cash += amt; msg = `개인 자금 ${LU.fmtMoney(amt)}를 회사에 투입했다.`; break; }
-      case 'withdraw': { const amt = Math.min(arg, co.cash * 0.5); if (amt <= 0) return { ok: false, msg: '인출 가능한 회사 현금이 없습니다.' }; co.cash -= amt; P.fin.cash += amt * 0.75 * co.ownerPct / 100; msg = `배당으로 ${LU.fmtMoney(amt * 0.75 * co.ownerPct / 100)}를 수령했다. (세후, 지분율 반영)`; break; }
+      case 'withdraw': { const amt = Math.min(arg, co.cash * 0.5); if (amt <= 0) return { ok: false, msg: '인출 가능한 회사 현금이 없습니다.' }; co.cash -= amt; P.fin.cash += amt * 0.75 * co.ownerPct / 100; msg = `회사 돈에서 ${LU.fmtMoney(amt * 0.75 * co.ownerPct / 100)}을 가져왔다. (세금 떼고 내 몫만큼)`; break; }
       case 'raise': {
         if (P.ap < 2) return { ok: false, msg: '행동력 부족' }; P.ap -= 2;
         const amt = Math.max(co.valuation * 0.25, 2e5);
@@ -313,8 +328,8 @@
       }
       case 'product': {
         if (P.ap < 2) return { ok: false, msg: '행동력 부족' };
-        const need = Math.max(5e4, co.revenue * 3);
-        if (co.research < need) return { ok: false, msg: `연구 개발 축적이 부족합니다 (${LU.fmtMoney(co.research)} / ${LU.fmtMoney(need)}). 연구개발 예산을 늘리세요.` };
+        const need = Biz.devNeed(co);
+        if (co.research < need) return { ok: false, msg: `${Biz.devName(co)}이(가) 아직 완성되지 않았다 (${Math.floor(co.research / need * 100)}%). 개발 투자를 늘리면 빨라진다.` };
         P.ap -= 2; co.research -= need;
         const relW = co.tech / Math.max(8, LU.G.world.tech[LU.INDUSTRIES[co.industry].tech] || 10);
         const q = clamp(relW * 55 + (LU.statAvg(P, ['cre', 'design', 'marketing', 'original'].concat(LU.INDUSTRIES[co.industry].stats)) - 40) * 0.6 + R.gauss(0, 12), 1, 150);
@@ -324,7 +339,7 @@
         const mult = clamp(1 + (q - 60) / 90 + R.gauss(0, 0.12), 0.7, q > 95 ? 2.2 : 1.6);
         co.share *= mult; co.reputation = clamp(co.reputation + (q - 55) / 6, 0, 100);
         if (co.fit != null) co.fit = clamp(co.fit * clamp(1 + (q - 60) / 250, 0.85, 1.2), 0.15, 3);
-        msg = `신제품 '${pname}' 출시! 품질 ${Math.round(q)} — ${q > 70 ? '시장의 열광적인 반응' : q > 45 ? '무난한 반응' : '냉담한 반응'} (점유율 ×${mult.toFixed(2)})`;
+        msg = `${Biz.devName(co)} '${pname}' 출시! 완성도 ${Math.round(q)}점, ${q > 70 ? '시장이 열광했다' : q > 45 ? '반응은 무난했다' : '반응이 차가웠다'}. 손님이 ${mult >= 1 ? `${Math.round((mult - 1) * 100)}% 늘었다` : `${Math.round((1 - mult) * 100)}% 줄었다`}.`;
         LU.tl(`${co.name} 신제품 '${pname}' 출시 (품질 ${Math.round(q)})`, 'business');
         if (q > 90) { LU.World.addNews(`${co.name}의 '${pname}', 업계 판도를 바꾸다`, 'business', true); P.counts.hitProducts = (P.counts.hitProducts || 0) + 1; }
         break;

@@ -257,24 +257,46 @@
     const cards = mine.map(co => {
       const I = LU.INDUSTRIES[co.industry];
       const targets = w.companies.filter(x => x.status === 'active' && !x.player && x.valuation * 1.3 <= co.cash).sort((a, b) => b.valuation - a.valuation).slice(0, 15);
+      const plan = LU.Biz.staffPlan(co);
+      const wage = LU.World.wage(w.countries[co.country] || w.countries[p.country]);
+      const need = LU.Biz.devNeed(co), prog = Math.min(100, Math.floor(co.research / need * 100));
+      const dev = LU.Biz.devName(co), verb = (LU.Biz.DEV[co.industry] || [0, '개발'])[1];
+      const relW = co.tech / Math.max(8, w.tech[I.tech] || 10);
+      const liquid = LU.Fin.liquid(p);
+      const lvl = (cur, opts, a) => `<div class="pill-tabs">${opts.map(([v, n]) => `<button class="${Math.abs((cur || 0) - v) < 1e-6 ? 'on' : ''}" data-action="co" data-id="${co.id}" data-a="${a}" data-v="${v}">${n}</button>`).join('')}</div>`;
+      const situation = co.distress ? `<span class="bad">빚을 더 빌릴 수 없다. ${6 - co.distress}개월 안에 적자를 멈추지 못하면 파산한다. 직원을 줄이거나 내 돈을 넣자.</span>`
+        : (co.capacity || 0) < 0.85 ? `<span class="warn">주문이 밀려 있다. 직원을 ${plan.add}명 더 뽑으면 매출이 는다.</span>`
+        : plan.cut > 0 && (co.production || 0) > (co.demand || 0) * 1.4 ? `<span class="warn">일감보다 직원이 많다. ${plan.cut}명이 놀고 있어 월급이 샌다.</span>`
+        : co.profit < 0 ? '<span class="bad">적자다. 손님을 늘리거나(광고, 신제품) 비용을 줄이자.</span>'
+        : '<span class="good">잘 돌아가고 있다.</span>';
       return `<div class="card"><h3>${esc(co.name)} <span class="tag">${I.name}</span> ${co.public ? '<span class="badge acc">상장</span>' : ''}</h3>
-        <div class="kv small"><span>기업 가치</span><b>${LU.fmtMoney(co.valuation)}</b><span>내 지분</span><span>${co.ownerPct.toFixed(1)}%</span>
-        <span>월 매출 / 이익</span><span>${LU.fmtMoney(co.revenue)} / ${UI.money(co.profit)}</span><span>회사 현금 / 부채</span><span>${UI.money(co.cash)} / <span class="bad">${LU.fmtMoney(co.debt)}</span></span>
-        <span>직원</span><span>${co.employees.toLocaleString()}명</span><span>기술력</span><span>${co.tech.toFixed(1)} (세계 ${I.name} 기술 ${w.tech[I.tech].toFixed(0)})</span>
-        <span>시장 점유율</span><span>${(co.share * 100).toFixed(co.share < 0.001 ? 5 : 2)}%</span><span>평판 / 효율</span><span>${Math.round(co.reputation)} / ${Math.round(co.efficiency)}</span>
-        <span>수요 / 생산 능력</span><span>${LU.fmtMoney(co.demand || 0)} / ${LU.fmtMoney(co.production || 0)} <span class="small ${(co.capacity || 0) < 0.85 ? 'bad' : (co.production || 0) > (co.demand || 0) * 1.4 ? 'warn' : 'good'}">${(co.capacity || 0) < 0.85 ? '인력 부족, 채용하면 매출이 는다' : (co.production || 0) > (co.demand || 0) * 1.4 ? '인력 과잉, 인건비가 샌다' : '균형'}</span></span>
-        <span>시장 적합도</span><span>${co.fit == null ? '-' : co.fit > 1.3 ? '<span class="good">시장이 원한다</span>' : co.fit > 0.85 ? '보통' : '<span class="bad">반응이 약하다</span>'}</span>
-        ${co.distress ? `<span>부도 위험</span><span class="bad">신용 한도를 넘었다 (${co.distress}/6개월). 6개월이 차면 파산한다. 비용을 줄이거나 개인 자금을 넣자.</span>` : ''}
-        <span>R&D 축적</span><span>${LU.fmtMoney(co.research)} <span class="muted small">/ 신제품 필요 ${LU.fmtMoney(Math.max(5e4, co.revenue * 3))}</span></span><span>성장률</span><span class="${co.growth >= 0 ? 'good' : 'bad'}">${(co.growth * 100).toFixed(2)}%/월</span>
-        <span>해외 진출</span><span>${co.overseas.map(id => w.countries[id] ? w.countries[id].name : id).join(', ') || '-'}</span><span>제품</span><span>${co.products.slice(-3).map(x => `${esc(x.name)}(${x.quality})`).join(', ') || '-'}</span></div>
-        <p class="tiny dim">사업은 실패할 수 있다. 수요보다 인력이 많으면 손해, 적으면 기회를 놓친다. 세계 기술보다 앞서야 점유율이 오르고, 신제품은 품질에 따라 성패가 갈린다. 적자는 대출로 메우지만 신용 한도를 넘긴 채 6개월이 지나면 파산한다.</p>
-        <h4>경영</h4><div class="row"><input id="co-n-${co.id}" type="number" value="${Math.max(1, Math.round(co.employees * 0.2))}" style="width:80px">${UI.btn('채용', 'co', { id: co.id, a: 'hire' })}${UI.btn('감원', 'co', { id: co.id, a: 'fire' })}</div>
-        <div class="row" style="margin-top:6px"><span class="small">월 R&D</span>${manBox('co-rd-' + co.id, co.rdBudget || 0, 110)}${UI.btn('설정', 'co', { id: co.id, a: 'rd' })}<span class="small">월 마케팅</span>${manBox('co-mkt-' + co.id, co.mktBudget || 0, 110)}${UI.btn('설정', 'co', { id: co.id, a: 'mkt' })}</div>
-        <div class="row" style="margin-top:6px">${manBox('co-amt-' + co.id, LU.monthlyRefIncome() * 6, 120)}${UI.btn('개인자금 투입', 'co', { id: co.id, a: 'invest' })}${UI.btn('배당 인출', 'co', { id: co.id, a: 'withdraw' })}</div>
-        <div class="row" style="margin-top:6px">${UI.btn('신제품 출시 (2)', 'co', { id: co.id, a: 'product' })}${UI.btn('투자 유치 (2)', 'co', { id: co.id, a: 'raise' })}${UI.btn('기업 공개(IPO)', 'co', { id: co.id, a: 'ipo' }, '', co.public)}</div>
-        <div class="row" style="margin-top:6px"><select id="co-exp-${co.id}">${Object.values(w.countries).filter(c => c.alive && c.id !== co.country && !co.overseas.includes(c.id)).map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select>${UI.btn('해외 진출', 'co', { id: co.id, a: 'expand' })}</div>
-        <div class="row" style="margin-top:6px"><select id="co-acq-${co.id}">${targets.map(t => `<option value="${t.id}">${esc(t.name)} (${LU.fmtMoney(t.valuation * 1.3)})</option>`).join('') || '<option value="">인수 가능 기업 없음</option>'}</select>${UI.btn('인수', 'co', { id: co.id, a: 'acquire' }, '', !targets.length)}</div>
-        <div class="row" style="margin-top:6px">${UI.btn('매각', 'co', { id: co.id, a: 'sell' }, 'danger')}${UI.btn('폐업', 'co', { id: co.id, a: 'close' }, 'danger')}</div></div>`;
+        <p style="margin:6px 0 10px">${situation}</p>
+        <div class="kv small"><span>회사 가치</span><b>${LU.fmtMoney(co.valuation)}</b><span>내 몫</span><span>${co.ownerPct.toFixed(1)}% (${LU.fmtMoney(co.valuation * co.ownerPct / 100)})</span>
+        <span>한 달 매출</span><span>${LU.fmtMoney(co.revenue)}</span><span>한 달 이익</span><span>${UI.money(co.profit)}</span>
+        <span>회사 통장</span><span>${UI.money(co.cash)}</span><span>회사 빚</span><span class="${co.debt > 0 ? 'bad' : ''}">${LU.fmtMoney(co.debt)}</span>
+        <span>직원</span><span>${co.employees.toLocaleString()}명 <span class="muted">(1인 연봉 약 ${LU.fmtMoney(wage)})</span></span>
+        <span>손님 반응</span><span>${co.fit == null ? '보통' : co.fit > 1.3 ? '<span class="good">좋다</span>' : co.fit > 0.85 ? '보통' : '<span class="bad">약하다</span>'}</span>
+        <span>기술 수준</span><span>${relW > 1.1 ? '<span class="good">세계보다 앞선다</span>' : relW > 0.9 ? '세계와 비슷하다' : '<span class="bad">세계보다 뒤처진다</span>'}</span>
+        <span>요즘 성장</span><span class="${co.growth >= 0 ? 'good' : 'bad'}">${co.growth >= 0.005 ? '커지는 중' : co.growth <= -0.005 ? '줄어드는 중' : '제자리'}</span></div>
+
+        <h4>직원</h4><div class="row">${UI.btn(`직원 ${plan.add}명 뽑기 (${LU.fmtMoney(plan.add * wage * 0.08)})`, 'co', { id: co.id, a: 'hire', n: plan.add }, (co.capacity || 0) < 0.85 ? 'primary' : '')}${UI.btn('1명 뽑기', 'co', { id: co.id, a: 'hire', n: 1 })}${UI.btn(plan.cut > 0 ? `${plan.cut}명 내보내기` : '1명 내보내기', 'co', { id: co.id, a: 'fire', n: Math.max(1, plan.cut) }, '', co.employees <= 1)}</div>
+
+        <h4>${dev} ${verb}</h4>
+        <div class="row small">${UI.bar(prog, 100, prog >= 100 ? 'good' : '')}<span>완성도 ${prog}%</span>${UI.btn(`${dev} 내놓기 (행동력 2)`, 'co', { id: co.id, a: 'product' }, prog >= 100 ? 'primary' : '', prog < 100)}</div>
+        <div class="row small" style="margin-top:6px"><span>개발에 돈 쓰기</span>${lvl(co.rdBudget ? -1 : co.rd, [[0, '안 함'], [0.05, '조금 (매출 5%)'], [0.15, '많이 (매출 15%)']], 'rdLevel')}</div>
+        <p class="tiny dim">돈을 많이 쓸수록 빨리 완성되고 기술도 오른다. 완성도가 높고 사장의 능력이 좋을수록 잘 팔린다.</p>
+
+        <h4>광고</h4><div class="row small">${lvl(co.mktBudget ? -1 : co.mkt, [[0, '안 함'], [0.03, '조금 (매출 3%)'], [0.08, '많이 (매출 8%)']], 'mktLevel')}</div>
+
+        <h4>돈</h4><div class="row">${UI.btn('투자 유치 (행동력 2)', 'co', { id: co.id, a: 'raise' })}${UI.btn(`내 돈 넣기 ${LU.fmtMoney(liquid * 0.1)}`, 'co', { id: co.id, a: 'invest', v: liquid * 0.1 }, '', liquid <= 0)}${UI.btn(`내 돈 넣기 ${LU.fmtMoney(liquid * 0.3)}`, 'co', { id: co.id, a: 'invest', v: liquid * 0.3 }, '', liquid <= 0)}${UI.btn('회사 돈 가져오기', 'co', { id: co.id, a: 'withdraw', v: Math.max(0, co.cash) * 0.2 }, '', co.cash <= 0)}</div>
+        <p class="tiny dim">투자 유치: 회사 가치의 4분의 1을 받는 대신 내 몫이 줄어든다. 회사 돈 가져오기: 회사 통장의 20% 가운데 내 몫만큼을 세금 떼고 받는다.</p>
+
+        <details class="co-more"><summary>더 큰 결정 (해외 진출, 인수, 상장, 매각, 폐업)</summary>
+        <div class="row" style="margin-top:8px"><select id="co-exp-${co.id}" aria-label="진출할 나라">${Object.values(w.countries).filter(c => c.alive && c.id !== co.country && !co.overseas.includes(c.id)).map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select>${UI.btn('해외 진출', 'co', { id: co.id, a: 'expand' })}<span class="small muted">진출한 나라: ${co.overseas.map(id => w.countries[id] ? w.countries[id].name : id).join(', ') || '없음'}</span></div>
+        <div class="row" style="margin-top:6px"><select id="co-acq-${co.id}" aria-label="인수할 회사">${targets.map(t => `<option value="${t.id}">${esc(t.name)} (${LU.fmtMoney(t.valuation * 1.3)})</option>`).join('') || '<option value="">살 수 있는 회사가 없다</option>'}</select>${UI.btn('회사 사들이기', 'co', { id: co.id, a: 'acquire' }, '', !targets.length)}</div>
+        <div class="row" style="margin-top:6px">${UI.btn('주식시장 상장', 'co', { id: co.id, a: 'ipo' }, '', co.public)}<span class="small muted">조건: 회사 가치 2,700억 원 이상, 흑자</span></div>
+        <div class="row" style="margin-top:6px">${UI.btn('회사 팔기', 'co', { id: co.id, a: 'sell' }, 'danger')}${UI.btn('문 닫기', 'co', { id: co.id, a: 'close' }, 'danger')}</div>
+        <p class="tiny dim">만든 ${dev}: ${co.products.slice(-3).map(x => `${esc(x.name)}(${x.quality}점)`).join(', ') || '아직 없다'}</p></details></div>`;
     }).join('');
     const ind = sub('coInd', 'all');
     const ranking = w.companies.filter(c => c.status === 'active' && (ind === 'all' || c.industry === ind)).sort((a, b) => b.valuation - a.valuation).slice(0, 30)
@@ -282,12 +304,12 @@
     const dead = LU.Biz.list(p).filter(c => c.status !== 'active');
     return `<h2 class="section-title">기업 <span class="muted small">창업 ${p.counts.founded || 0}회</span></h2>
       ${cards || '<div class="card empty">운영 중인 기업이 없다.</div>'}
-      <div class="card" style="margin-top:12px"><h3>창업</h3><div class="row">
+      <div class="card" style="margin-top:12px"><h3>회사 차리기</h3><div class="row">
         <select id="f-ind">${LU.INDUSTRY_KEYS.map(k => `<option value="${k}">${LU.INDUSTRIES[k].name} (시장 ${LU.fmtMoney(LU.World.industrySize(k) * 12)}/년)</option>`).join('')}</select>
         <input id="f-name" placeholder="회사 이름 (무작위)" style="width:160px">
         ${amountBox('f-cap', Math.max(LU.Biz.minCapital(p), Math.min(LU.Fin.liquid(p), LU.Biz.minCapital(p) * 3)), [['최소', LU.Biz.minCapital(p)]])}
-        ${UI.btn('창업 (3)', 'found', {}, 'primary', age() < 16)}</div>
-        <p class="tiny dim">최소 자본금 ${LU.fmtMoney(LU.Biz.minCapital(p))}. 업종 관련 능력치가 높을수록 초기 기술력이 높다. 창업하면 기존 직장을 떠나 창업자가 된다.</p></div>
+        ${UI.btn('회사 차리기 (행동력 3)', 'found', {}, 'primary', age() < 16)}</div>
+        <p class="tiny dim">시작 자금은 최소 ${LU.fmtMoney(LU.Biz.minCapital(p))}. 시작 자금이 클수록 처음 손님이 많다. 그 업종에 맞는 능력이 높을수록 잘될 가능성이 크다. 회사를 차리면 지금 직장을 그만두고 사장이 된다. 사업은 망할 수도 있다.</p></div>
       <div class="card" style="margin-top:12px"><h3>세계 기업 순위</h3>${pills('coInd', [['all', '전체']].concat(LU.INDUSTRY_KEYS.map(k => [k, LU.INDUSTRIES[k].name])), ind)}
         <div class="scroll"><table class="tbl"><thead><tr><th>#</th><th>기업</th><th>업종</th><th>국가</th><th>가치</th><th>점유율</th><th>직원</th></tr></thead><tbody>${ranking}</tbody></table></div></div>
       ${dead.length ? `<div class="card" style="margin-top:12px"><h3>과거 기업</h3>${dead.map(c => `<div class="list-item small">${esc(c.name)} — ${({ bankrupt: '파산', acquired: '피인수', closed: '폐업' })[c.status] || c.status}</div>`).join('')}</div>` : ''}`;
@@ -296,10 +318,9 @@
   UI.on('co', (d) => {
     const co = W().companies.find(c => c.id === d.id); const a = d.a;
     let arg;
-    if (a === 'hire' || a === 'fire') arg = num('co-n-' + d.id);
-    if (a === 'rd') arg = money('co-rd-' + d.id);
-    if (a === 'mkt') arg = money('co-mkt-' + d.id);
-    if (a === 'invest' || a === 'withdraw') arg = money('co-amt-' + d.id);
+    if (a === 'hire' || a === 'fire') arg = Number(d.n) || 1;
+    if (a === 'rdLevel' || a === 'mktLevel') arg = Number(d.v) || 0;
+    if (a === 'invest' || a === 'withdraw') arg = Number(d.v) || 0;
     if (a === 'expand') arg = $('#co-exp-' + d.id).value;
     if (a === 'acquire') arg = $('#co-acq-' + d.id).value;
     const run = () => UI.notify(LU.Biz.act(P(), co, a, arg));

@@ -85,7 +85,7 @@
     // market share: only companies better than the state of the art, or that market well, gain share; small ones are volatile
     const relW = co.tech / Math.max(8, wt);
     const small = co.share < 2e-4 ? 1 : co.share < 0.01 ? 0.6 : 0.25;
-    let gr = 0.018 * small * (relW - 1) + 0.006 * (co.reputation - 55) / 45 + Math.min(0.015, mktSpend / (co.revenue + 5e4) * 0.04) + W.eco.cycle * 0.004 + R.gauss(0, 0.004 + 0.02 * small);
+    let gr = 0.018 * small * (relW - 1) + 0.006 * (co.reputation - 55) / 45 + Math.min(0.012, mktSpend / (co.revenue + 2e3) * 0.06) + W.eco.cycle * 0.004 + R.gauss(0, 0.004 + 0.02 * small);
     if (co.share > 0.12) gr -= (co.share - 0.12) * 0.06;
     co.capacity = capacity;
     if (capacity < 0.85) gr = Math.min(gr, 0.002);

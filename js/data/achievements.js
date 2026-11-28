@@ -35,7 +35,7 @@
   a('retired', '은퇴', '은퇴했다.', 'silver', (P) => P.retired);
   a('lifelong_learner', '평생 학습자', '60세 이후 다시 배움을 시작했다.', 'gold', null);
   // --- 재산 ---
-  [[1e4, '첫 1만 달러', 'bronze'], [1e5, '10만 달러 자산가', 'bronze'], [1e6, '백만장자', 'silver'], [1e7, '천만장자', 'gold'], [1e8, '억만장자의 문턱', 'gold'], [1e9, '빌리어네어', 'platinum'], [1e10, '100억 달러의 사나이', 'platinum'], [1e11, '1,000억 달러 클럽', 'legend']].forEach(([v, n, g], i) => a('money' + i, n, `순자산 ${LU.fmtMoney(v)} 달성`, g, (P) => nw(P) >= v));
+  [[1e4, '첫 종잣돈', 'bronze'], [1e5, '억대 자산가', 'bronze'], [1e6, '10억대 자산가', 'silver'], [1e7, '100억대 자산가', 'gold'], [1e8, '1,000억대 자산가', 'gold'], [1e9, '조만장자', 'platinum'], [1e10, '10조 원의 사나이', 'platinum'], [1e11, '100조 원 클럽', 'legend']].forEach(([v, n, g], i) => a('money' + i, n, `순자산 ${LU.fmtMoney(v)} 달성`, g, (P) => nw(P) >= v));
   a('richest', '세계 최고 부자', '세계 그 누구보다 많은 재산을 보유했다.', 'legend', (P) => nw(P) > 1e9 && nw(P) > LU.World.richest());
   a('debt_free', '빚 없는 인생', '대출을 모두 갚았다 (과거 대출 이력 필요).', 'silver', (P) => P.flags.hadLoan && P.fin.loans.length === 0);
   a('bankrupt', '바닥을 치다', '개인 파산을 경험했다.', 'bronze', (P) => (P.counts.bankrupt || 0) >= 1);
