@@ -123,5 +123,6 @@ node tests/sim.test.js 40     # 40번의 인생을 끝까지 자동 플레이: �
 node tests/events.test.js     # 10가지 인생 상태에서 모든 이벤트의 모든 선택지(약 4,000개 경로) 실행
 node tests/ui.e2e.js out/     # 실제 브라우저에서 UI로 한 인생을 끝까지 플레이 (Playwright)
 node tests/biz.sim.js 30       # 능력 25/50/75 창업자의 5·10·20년 생존율과 재산 분포 (사업 밸런스 확인)
+node tests/biz.stress.js 20    # 능력 90 창업자가 해외 진출·인수·투자 유치를 최대한 반복해도 재산이 폭주하지 않는지 확인
 node tests/share.e2e.js out/  # 공유 데이터베이스를 흉내 내 올리기·기억해요·신고·화면 내 확인창 검사
 ```

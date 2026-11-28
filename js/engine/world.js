@@ -42,11 +42,18 @@
     // small private businesses sell for far lower multiples than large listed companies
     const liq = clamp(0.35 + Math.log10(1 + Math.max(0, co.revenue * 12) / 1e6) * 0.22 + (co.public ? 0.15 : 0), 0.35, 1);
     const earn = Math.max(0, co.profitAvg * 12) * pe * liq;
-    const revV = Math.max(0, co.revenue * 12) * clamp(0.25 + gA * 3 + I.margin * 2, 0.15, 10) * liq;
+    const revV = Math.max(0, co.revenue * 12) * clamp(0.25 + gA * 1.5 + I.margin * 2, 0.15, 5) * liq;
     co.valuation = Math.max(1e3, Math.max(0, co.cash - co.debt) + Math.max(earn, revV));
     return co.valuation;
   };
 
+  // Overseas markets add demand in proportion to their economy relative to home, with diminishing returns (at most x2).
+  World.reach = (co) => {
+    if (!co.overseas || !co.overseas.length) return 1;
+    const W = LU.G.world; const home = W.countries[co.country]; const hg = home ? Math.max(1, home.gdpc * home.pop) : 1;
+    const add = co.overseas.reduce((a, id) => { const c = W.countries[id]; return a + (c ? Math.min(1, c.gdpc * c.pop / hg) * 0.3 : 0); }, 0);
+    return 1 + (1 - Math.exp(-add / 2));
+  };
   World.prodFactor = (C) => clamp(Math.pow(Math.max(200, C.gdpc) / 30000, 0.6), 0.1, 1.7);
   World.wage = (C) => 55000 * World.prodFactor(C);
 
@@ -54,7 +61,7 @@
     if (co.status !== 'active') return;
     const W = LU.G.world; const I = LU.INDUSTRIES[co.industry];
     const C = W.countries[co.country] || W.countries.US;
-    const size = World.industrySize(co.industry) * (1 + co.overseas.length * 0.25);
+    const size = World.industrySize(co.industry) * World.reach(co);
     // labour productivity and wages follow the country's income level
     const pf = World.prodFactor(C);
     const rpe = 180000 * pf * (1 + co.tech / 120);
@@ -85,11 +92,13 @@
     // market share: only companies better than the state of the art, or that market well, gain share; small ones are volatile
     const relW = co.tech / Math.max(8, wt);
     const small = co.share < 2e-4 ? 1 : co.share < 0.01 ? 0.6 : 0.25;
-    let gr = 0.018 * small * (relW - 1) + 0.006 * (co.reputation - 55) / 45 + Math.min(0.012, mktSpend / (co.revenue + 2e3) * 0.06) + W.eco.cycle * 0.004 + R.gauss(0, 0.004 + 0.02 * small);
-    if (co.share > 0.12) gr -= (co.share - 0.12) * 0.06;
+    const reachK = 0.3 + 0.7 * small; // reputation and ads move a small company much more than a giant
+    let gr = 0.018 * small * (relW - 1) + 0.006 * reachK * (co.reputation - 55) / 45 + Math.min(0.012, mktSpend / (co.revenue + 2e3) * 0.06) * reachK + W.eco.cycle * 0.004 + R.gauss(0, 0.004 + 0.02 * small);
+    // competitors push back harder the larger the share (a leader settles around 5-10% of the world market)
+    if (co.share > 0.03) gr -= (co.share - 0.03) * 0.3;
     co.capacity = capacity;
     if (capacity < 0.85) gr = Math.min(gr, 0.002);
-    co.share = clamp(co.share * (1 + gr), 1e-10, 0.55);
+    co.share = clamp(co.share * (1 + gr), 1e-10, 0.35);
     if (co.fit != null) co.fit = clamp(co.fit * Math.exp(R.gauss(-0.002, 0.04)), 0.15, 4);
     co.growth = prevRev > 0 ? clamp((co.revenue - prevRev) / prevRev, -0.3, 0.3) * 0.3 + (co.growth || 0) * 0.7 : 0;
     co.reputation = clamp(co.reputation + R.gauss(0, 0.4) + (co.profit > 0 ? 0.02 : -0.04), 0, 100);

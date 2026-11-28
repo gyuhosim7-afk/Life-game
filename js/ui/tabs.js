@@ -256,7 +256,7 @@
     const mine = LU.Biz.list(p).filter(c => c.status === 'active');
     const cards = mine.map(co => {
       const I = LU.INDUSTRIES[co.industry];
-      const targets = w.companies.filter(x => x.status === 'active' && !x.player && x.valuation * 1.3 <= co.cash).sort((a, b) => b.valuation - a.valuation).slice(0, 15);
+      const targets = w.companies.filter(x => x.status === 'active' && !x.player && LU.Biz.acqTerms(co, x).cost <= co.cash).sort((a, b) => b.valuation - a.valuation).slice(0, 15);
       const plan = LU.Biz.staffPlan(co);
       const wage = LU.World.wage(w.countries[co.country] || w.countries[p.country]);
       const need = LU.Biz.devNeed(co), prog = Math.min(100, Math.floor(co.research / need * 100));
@@ -282,7 +282,7 @@
         <h4>직원</h4><div class="row">${UI.btn(`직원 ${plan.add}명 뽑기 (${LU.fmtMoney(plan.add * wage * 0.08)})`, 'co', { id: co.id, a: 'hire', n: plan.add }, (co.capacity || 0) < 0.85 ? 'primary' : '')}${UI.btn('1명 뽑기', 'co', { id: co.id, a: 'hire', n: 1 })}${UI.btn(plan.cut > 0 ? `${plan.cut}명 내보내기` : '1명 내보내기', 'co', { id: co.id, a: 'fire', n: Math.max(1, plan.cut) }, '', co.employees <= 1)}</div>
 
         <h4>${dev} ${verb}</h4>
-        <div class="row small">${UI.bar(prog, 100, prog >= 100 ? 'good' : '')}<span>완성도 ${prog}%</span>${UI.btn(`${dev} 내놓기 (행동력 2)`, 'co', { id: co.id, a: 'product' }, prog >= 100 ? 'primary' : '', prog < 100)}</div>
+        <div class="row small">${UI.bar(prog, 100, prog >= 100 ? 'good' : '')}<span>완성도 ${prog}%</span>${LU.Biz.devWait(co) > 0 && prog >= 100 ? `<span class="muted">${LU.Biz.devWait(co)}개월 뒤 출시 가능</span>` : ''}${UI.btn(`${dev} 내놓기 (행동력 2)`, 'co', { id: co.id, a: 'product' }, prog >= 100 && !LU.Biz.devWait(co) ? 'primary' : '', prog < 100 || LU.Biz.devWait(co) > 0)}</div>
         <div class="row small" style="margin-top:6px"><span>개발에 돈 쓰기</span>${lvl(co.rdBudget ? -1 : co.rd, [[0, '안 함'], [0.05, '조금 (매출 5%)'], [0.15, '많이 (매출 15%)']], 'rdLevel')}</div>
         <p class="tiny dim">돈을 많이 쓸수록 빨리 완성되고 기술도 오른다. 완성도가 높고 사장의 능력이 좋을수록 잘 팔린다.</p>
 
@@ -293,7 +293,7 @@
 
         <details class="co-more"><summary>더 큰 결정 (해외 진출, 인수, 상장, 매각, 폐업)</summary>
         <div class="row" style="margin-top:8px"><select id="co-exp-${co.id}" aria-label="진출할 나라">${Object.values(w.countries).filter(c => c.alive && c.id !== co.country && !co.overseas.includes(c.id)).map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select>${UI.btn('해외 진출', 'co', { id: co.id, a: 'expand' })}<span class="small muted">진출한 나라: ${co.overseas.map(id => w.countries[id] ? w.countries[id].name : id).join(', ') || '없음'}</span></div>
-        <div class="row" style="margin-top:6px"><select id="co-acq-${co.id}" aria-label="인수할 회사">${targets.map(t => `<option value="${t.id}">${esc(t.name)} (${LU.fmtMoney(t.valuation * 1.3)})</option>`).join('') || '<option value="">살 수 있는 회사가 없다</option>'}</select>${UI.btn('회사 사들이기', 'co', { id: co.id, a: 'acquire' }, '', !targets.length)}</div>
+        <div class="row" style="margin-top:6px"><select id="co-acq-${co.id}" aria-label="인수할 회사">${targets.map(t => `<option value="${t.id}">${esc(t.name)} (${LU.fmtMoney(LU.Biz.acqTerms(co, t).cost)})</option>`).join('') || '<option value="">살 수 있는 회사가 없다</option>'}</select>${UI.btn('회사 사들이기', 'co', { id: co.id, a: 'acquire' }, '', !targets.length)}</div>
         <div class="row" style="margin-top:6px">${UI.btn('주식시장 상장', 'co', { id: co.id, a: 'ipo' }, '', co.public)}<span class="small muted">조건: 회사 가치 2,700억 원 이상, 흑자</span></div>
         <div class="row" style="margin-top:6px">${UI.btn('회사 팔기', 'co', { id: co.id, a: 'sell' }, 'danger')}${UI.btn('문 닫기', 'co', { id: co.id, a: 'close' }, 'danger')}</div>
         <p class="tiny dim">만든 ${dev}: ${co.products.slice(-3).map(x => `${esc(x.name)}(${x.quality}점)`).join(', ') || '아직 없다'}</p></details></div>`;

@@ -248,11 +248,17 @@
     telecom: ['새 통신 서비스', '개발'], media: ['새 콘텐츠', '제작'], fashion: ['새 컬렉션', '디자인'], agri: ['새 품종', '개발'], edu: ['새 강의', '제작'],
   };
   Biz.devName = (co) => (Biz.DEV[co.industry] || ['신제품', '개발'])[0];
-  Biz.devNeed = (co) => Math.max(co.revenue * 2, 3000);
+  Biz.devNeed = (co) => Math.max(co.revenue * 2, (co.demand || 0) * 2, 3000);
+  Biz.devWait = (co) => { const last = co.products.length ? co.products[co.products.length - 1].T : -1e9; return Math.max(0, 12 - (LU.G.T - last)); };
   Biz.staffPlan = (co) => {
     const per = (co.production || 0) / Math.max(1, co.employees);
     const ideal = per > 0 ? Math.max(1, Math.ceil((co.demand || 0) / per)) : co.employees;
     return { add: Math.max(1, ideal - co.employees), cut: Math.max(0, co.employees - ideal) };
+  };
+  Biz.acqTerms = (co, t) => {
+    const addShare = (t.industry === co.industry ? t.share : t.share * 0.3) * 0.7;
+    const opVal = Math.max(0, co.valuation - Math.max(0, co.cash - co.debt));
+    return { addShare, cost: Math.max(t.valuation * 1.3, co.share > 0 ? opVal * addShare / co.share * 1.1 : 0) };
   };
   Biz.mainCompany = (P) => { const W = LU.G.world; for (const id of P.companies) { const co = W.companies.find(c => c.id === id); if (co && co.status === 'active' && co.player) return co; } return null; };
   Biz.list = (P) => P.companies.map(id => LU.G.world.companies.find(c => c.id === id)).filter(Boolean);
@@ -300,6 +306,11 @@
       if (co.cash > co.debt * 0.5 && co.crisis && LU.G.T - co.crisis > 24) co.crisis = null;
       if (!co.flagged1B && co.valuation >= 1e9) { co.flagged1B = true; LU.Events.startChain('unicorn', { cid: co.id }, 0); }
       if (!co.flagged100B && co.valuation >= 1e11) { co.flagged100B = true; LU.Events.startChain('global_company', { cid: co.id }, 0); }
+      // the founder's rank follows the company's size
+      if (P.job && ['entrepreneur', 'startupFounder'].includes(P.job.id) && co === Biz.mainCompany(P)) {
+        const lv = co.employees >= 10000 ? 5 : co.employees >= 1000 ? 4 : co.employees >= 200 ? 3 : co.employees >= 50 ? 2 : co.employees >= 10 ? 1 : 0;
+        if (lv > P.job.level) { P.job.level = lv; P.job.levelStart = LU.G.T; LU.tl(`회사가 커져 직원 ${co.employees.toLocaleString()}명이 되었다. ${LU.JOB[P.job.id].name} ${LU.JOB_LEVELS[lv]} 단계.`, 'career'); LU.Ach.checkSoon(); }
+      }
       // player company affects industry/tech
       if (co.share > 0.05) LU.G.world.tech[LU.INDUSTRIES[co.industry].tech] += 0.002 * co.share * 10;
     }
@@ -328,6 +339,7 @@
       }
       case 'product': {
         if (P.ap < 2) return { ok: false, msg: '행동력 부족' };
+        if (Biz.devWait(co) > 0) return { ok: false, msg: `직전 ${Biz.devName(co)}이(가) 나온 지 얼마 안 됐다. ${Biz.devWait(co)}개월 뒤에 내놓을 수 있다.` };
         const need = Biz.devNeed(co);
         if (co.research < need) return { ok: false, msg: `${Biz.devName(co)}이(가) 아직 완성되지 않았다 (${Math.floor(co.research / need * 100)}%). 개발 투자를 늘리면 빨라진다.` };
         P.ap -= 2; co.research -= need;
@@ -336,7 +348,9 @@
         const names = ['프로', '맥스', '원', '에어', '퀀텀', '넥스트', '제로', '플러스', '울트라', '라이트'];
         const pname = `${co.name.split(' ')[0]} ${R.pick(names)} ${co.products.length + 1}`;
         co.products.push({ name: pname, quality: Math.round(q), T: G.T });
-        const mult = clamp(1 + (q - 60) / 90 + R.gauss(0, 0.12), 0.7, q > 95 ? 2.2 : 1.6);
+        // the bigger the company already is, the less one product can move its share
+        const raw = clamp(1 + (q - 60) / 110 + R.gauss(0, 0.12), 0.7, q > 95 ? 2 : 1.5);
+        const mult = raw > 1 ? 1 + (raw - 1) * clamp(1 - co.share / 0.06, 0.05, 1) : raw;
         co.share *= mult; co.reputation = clamp(co.reputation + (q - 55) / 6, 0, 100);
         if (co.fit != null) co.fit = clamp(co.fit * clamp(1 + (q - 60) / 250, 0.85, 1.2), 0.15, 3);
         msg = `${Biz.devName(co)} '${pname}' 출시! 완성도 ${Math.round(q)}점, ${q > 70 ? '시장이 열광했다' : q > 45 ? '반응은 무난했다' : '반응이 차가웠다'}. 손님이 ${mult >= 1 ? `${Math.round((mult - 1) * 100)}% 늘었다` : `${Math.round((1 - mult) * 100)}% 줄었다`}.`;
@@ -346,7 +360,7 @@
       }
       case 'expand': {
         const target = W.countries[arg]; if (!target || co.overseas.includes(arg) || arg === co.country) return { ok: false, msg: '진출할 수 없는 국가입니다.' };
-        const cost = Math.max(target.gdpc * 15, co.valuation * 0.03);
+        const cost = Math.max(target.gdpc * 15, co.valuation * 0.05, co.revenue * 3);
         if (co.cash < cost) return { ok: false, msg: `진출 비용 ${LU.fmtMoney(cost)}가 필요합니다.` };
         co.cash -= cost; co.overseas.push(arg); if (!P.visited.includes(arg)) P.visited.push(arg);
         msg = `${target.name} 시장에 진출했다. (비용 ${LU.fmtMoney(cost)})`; LU.tl(`${co.name}, ${target.name} 진출`, 'business'); break;
@@ -362,10 +376,14 @@
       case 'acquire': {
         const t = W.companies.find(x => x.id === arg);
         if (!t || t.status !== 'active' || t.player) return { ok: false, msg: '인수 대상이 아닙니다.' };
-        const cost = t.valuation * 1.3;
+        // you pay at least what the customers you take over are worth to your own company (no buying value cheaply)
+        const { addShare, cost } = Biz.acqTerms(co, t);
+        if (co.lastAcq != null && G.T - co.lastAcq < 12) return { ok: false, msg: '지난 인수를 아직 소화하는 중이다. 1년에 한 번만 인수할 수 있다.' };
         if (co.cash < cost) return { ok: false, msg: `인수 자금 ${LU.fmtMoney(cost)} 필요 (회사 현금 부족)` };
+        const after = co.share + addShare;
+        if (after > 0.2) return { ok: false, msg: '독점 규제 당국이 인수를 막았다. 합치면 세계 시장의 20%를 넘는다.' };
         co.cash -= cost; co.employees += t.employees; co.tech = Math.max(co.tech, t.tech) + 2;
-        if (t.industry === co.industry) co.share += t.share; else co.share += t.share * 0.3;
+        co.share += addShare; co.lastAcq = G.T;
         t.status = 'acquired'; t.endT = G.T; t.acquiredBy = co.id;
         msg = `${t.name}을(를) ${LU.fmtMoney(cost)}에 인수했다!`; LU.tl(`${co.name}, ${t.name} 인수`, 'business'); LU.World.addNews(`${co.name}, ${t.name} 전격 인수`, 'business', true); LU.hist(`${co.name}의 ${t.name} 인수`, 'business', true);
         P.counts.acquired = (P.counts.acquired || 0) + 1; break;
