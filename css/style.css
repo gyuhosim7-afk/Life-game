@@ -200,3 +200,9 @@ table.tbl tr:hover td { background: var(--color-paper-2); }
   .stat-row { grid-template-columns: 5.5rem minmax(0, 1fr) 2.6rem; }
 }
 .ask { max-width: 30rem; }
+a.btn { text-decoration: none; }
+.btn[hidden] { display: none; }
+.share-go { border-top: var(--rule-bar) solid var(--color-accent); background: var(--color-sheet); padding: var(--space-md); max-width: 44rem; }
+.share-go p { margin: 0 0 var(--space-sm); }
+.share-go .row { flex-wrap: wrap; gap: var(--space-sm); align-items: center; }
+.share-go__url { overflow-wrap: anywhere; color: var(--color-ink-2); }

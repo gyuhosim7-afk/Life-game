@@ -75,7 +75,9 @@
       <div class="row life-card__acts"><button type="button" class="btn sm ${mine ? 'active' : ''}" data-action="share-remember" data-k="${esc(p.key)}" ${S.uid ? '' : 'disabled'}>기억해요</button><span class="small muted">${n ? `${n}명이 이 삶을 기억한다` : '아직 기억한 사람이 없다'}</span><button type="button" class="btn sm right" data-action="share-report" data-k="${esc(p.key)}" ${S.uid ? '' : 'disabled'}>신고</button></div></article>`;
   };
   S.feedHtml = (limit = 9) => {
-    if (S.state === 'offline') return `<p class="empty">다른 사람들이 나눈 삶과 기억해요는 <a href="${LU.SHARE_URL}" target="_blank" rel="noopener">함께 나눈 삶 페이지</a>에서 볼 수 있다. 이곳에서 끝낸 인생은 "기록을 글로 복사"로 나눌 수 있다.</p>`;
+    if (S.state === 'offline') return `<div class="share-go"><p>다른 사람들이 나눈 삶을 보고, 내 삶을 올리고, "기억해요"를 누르려면 공유 버전으로 가자. 그곳에서 태어나 인생을 마치면 바로 올릴 수 있다.</p>
+      <p class="row"><a class="btn primary" href="${LU.SHARE_URL}" target="_blank" rel="noopener">공유 버전 열기</a><span class="mono small share-go__url">${LU.SHARE_URL.replace('https://', '')}</span></p>
+      <p class="tiny muted">claude.ai에 로그인해야 올리고 기억할 수 있다. 보기만 할 때도 로그인이 필요할 수 있다.</p></div>`;
     if (S.state === 'loading') return '<p class="empty">나눈 삶을 불러오는 중이다.</p>';
     if (S.state === 'slow') return '<p class="empty">나눈 삶을 아직 불러오지 못했다. 연결을 확인하자.</p>';
     if (S.state === 'error') return '<p class="empty">나눈 삶을 불러오지 못했다.</p>';
@@ -84,12 +86,16 @@
   };
   S.render = () => {
     document.querySelectorAll('[data-share-feed]').forEach(el => { el.innerHTML = S.feedHtml(Number(el.dataset.limit) || 9); });
-    const btn = $('#share-post'); if (btn && !S.db) btn.hidden = true;
+    const online = !!S.db;
+    const btn = $('#share-post'); if (btn) btn.hidden = !online;
+    const go = $('#share-go-btn'); if (go) go.hidden = online || S.state === 'loading';
+    document.querySelectorAll('[data-share-link]').forEach(a => { a.hidden = online; });
   };
   S.formHtml = (rec) => `<section class="card" style="margin-top:14px"><h3>이 삶을 나누기</h3>
       <p class="small muted">이름, 나라, 생애 요약과 남기는 한마디가 다른 사람에게 보인다. 실제 이름이나 연락처는 적지 말자.</p>
+      ${S.db ? '' : '<p class="small warn" style="margin-top:6px">이 사이트의 인생은 이 브라우저에만 저장돼 공유 버전으로 옮길 수 없다. 글로 복사해 나누거나, 공유 버전에서 새 인생을 살면 끝날 때 바로 올릴 수 있다.</p>'}
       <label class="col small" for="share-quote" style="align-items:stretch;margin-top:8px">한마디 (120자까지)<input id="share-quote" maxlength="120" autocomplete="off" placeholder="예: 건강 관리가 제일 중요했다"></label>
-      <div class="row" style="margin-top:10px"><button type="button" class="btn primary" id="share-post" data-action="share-post" ${rec.sharedKey ? 'disabled' : ''}>${rec.sharedKey ? '이미 나눴다' : '함께 나눈 삶에 올리기'}</button><button type="button" class="btn" data-action="share-copy">기록을 글로 복사</button></div>
+      <div class="row" style="margin-top:10px"><button type="button" class="btn primary" id="share-post" data-action="share-post" ${rec.sharedKey ? 'disabled' : ''}>${rec.sharedKey ? '이미 나눴다' : '함께 나눈 삶에 올리기'}</button><a class="btn primary" id="share-go-btn" href="${LU.SHARE_URL}" target="_blank" rel="noopener" hidden>공유 버전 열기</a><button type="button" class="btn" data-action="share-copy">기록을 글로 복사</button></div>
       <pre class="share-text" id="share-text" hidden></pre></section>`;
 
   UI.on('share-remember', (d) => S.remember(d.k));
